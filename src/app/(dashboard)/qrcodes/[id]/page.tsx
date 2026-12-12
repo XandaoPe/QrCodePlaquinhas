@@ -4,6 +4,7 @@ import { useParams, useRouter } from "next/navigation";
 import { toPng } from "html-to-image";
 import jsPDF from "jspdf";
 import QrCard from "@/components/QrCard";
+import UrlLinker from "@/components/UrlLinker"; // <-- Importando o novo componente
 
 type QrItem = {
     _id: string;
@@ -15,7 +16,6 @@ type QrItem = {
     scans: number;
 };
 
-// Componente interno que usa o hook
 function EditQrForm() {
     const { id } = useParams<{ id: string }>();
     const router = useRouter();
@@ -40,6 +40,13 @@ function EditQrForm() {
 
     async function save(e: React.FormEvent) {
         e.preventDefault();
+
+        // Validação simples para não salvar vazio se for link
+        if (!form.targetUrl && form.targetUrl !== "") {
+            setMsg("Preencha o link de destino ❌");
+            return;
+        }
+
         setSaving(true);
         setMsg("");
         const res = await fetch(`/api/qrcodes/${id}`, {
@@ -99,16 +106,21 @@ function EditQrForm() {
                         <label className="block text-sm mb-1 text-zinc-300">Nome da empresa</label>
                         <input value={form.companyName} onChange={(e) => setForm({ ...form, companyName: e.target.value })} className="w-full bg-[#09090b] border border-zinc-800 rounded px-3 py-2 text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
                     </div>
+
                     <div>
-                        <label className="block text-sm mb-1 text-zinc-300">Telefone</label>
+                        <label className="block text-sm mb-1 text-zinc-300">Telefone (Visível no Cartão)</label>
                         <input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="w-full bg-[#09090b] border border-zinc-800 rounded px-3 py-2 text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
                     </div>
-                    <div>
-                        <label className="block text-sm mb-1 text-zinc-300">URL de destino</label>
-                        <input type="url" value={form.targetUrl} onChange={(e) => setForm({ ...form, targetUrl: e.target.value })} placeholder="https://..." className="w-full bg-[#09090b] border border-zinc-800 rounded px-3 py-2 text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
-                        <p className="text-xs text-zinc-500 mt-1">Enquanto vazio, o QR exibirá "aguardando vinculação".</p>
+
+                    {/* Aqui entra o novo componente */}
+                    <div className="pt-2">
+                        <UrlLinker
+                            value={form.targetUrl}
+                            onChange={(val) => setForm({ ...form, targetUrl: val })}
+                        />
                     </div>
-                    <button disabled={saving} className="w-full bg-indigo-600 hover:bg-indigo-500 text-white py-2 rounded disabled:opacity-50">
+
+                    <button disabled={saving} className="w-full bg-indigo-600 hover:bg-indigo-500 text-white py-2 rounded disabled:opacity-50 mt-4">
                         {saving ? "Salvando..." : linked ? "Salvar alterações" : "Vincular URL"}
                     </button>
                     {msg && <p className="text-sm text-center text-zinc-300">{msg}</p>}
@@ -128,7 +140,6 @@ function EditQrForm() {
     );
 }
 
-// Componente exportado que envolve o form com Suspense
 export default function EditQrPage() {
     return (
         <Suspense fallback={<div className="p-8 text-zinc-400">Carregando editor...</div>}>
