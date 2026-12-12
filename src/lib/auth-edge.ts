@@ -1,4 +1,4 @@
-const SECRET = process.env.AUTH_SECRET!;
+const SECRET = "minha_chave_secreta_super_segura_123456789";
 
 function b64urlToBytes(s: string): Uint8Array<ArrayBuffer> { // <-- Tipo explícito aqui
     const pad = s.length % 4 === 0 ? "" : "=".repeat(4 - (s.length % 4));

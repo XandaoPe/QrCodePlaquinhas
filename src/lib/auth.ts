@@ -1,22 +1,19 @@
-import { createHmac, createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHmac, createHash, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 
-const SECRET = process.env.AUTH_SECRET!;
+// AUTH_SECRET também fixo no código para não depender da Vercel
+const SECRET = "minha_chave_secreta_super_segura_123456789";
 const COOKIE = "admin_session";
-const TTL_MS = 1000 * 60 * 60 * 24 * 365 * 10; //10 anos
+const TTL_MS = 1000 * 60 * 60 * 24 * 365 * 10; // 10 anos
+
+// Hash fixa da sua senha (substitua pelo resultado do comando do Passo 1)
+const HARDCODED_PASSWORD_HASH = "b8953591f184446e9b2ce5e5e2b8b7e776334ab28ce2e69bff09be60edbb0b37";
 
 /* ---------- Senha ---------- */
-export function hashPassword(password: string): string {
-    const salt = randomBytes(16).toString("hex");
-    const hash = createHash("sha256").update(salt + password).digest("hex");
-    return `sha256$${salt}$${hash}`;
-}
-
-export function verifyPassword(password: string, stored: string): boolean {
-    const [algo, salt, hash] = stored.split("$");
-    if (algo !== "sha256" || !salt || !hash) return false;
-    const calc = createHash("sha256").update(salt + password).digest("hex");
-    return timingSafeEqual(Buffer.from(calc), Buffer.from(hash));
+export function verifyPassword(password: string): boolean {
+    const calc = createHash("sha256").update(password).digest("hex");
+    // Comparação segura contra ataques de timing
+    return timingSafeEqual(Buffer.from(calc), Buffer.from(HARDCODED_PASSWORD_HASH));
 }
 
 /* ---------- Token ---------- */
