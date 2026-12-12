@@ -7,7 +7,7 @@ const COOKIE = "admin_session";
 const TTL_MS = 1000 * 60 * 60 * 24 * 365 * 10; // 10 anos
 
 // Hash fixa da sua senha (substitua pelo resultado do comando do Passo 1)
-const HARDCODED_PASSWORD_HASH = "b8953591f184446e9b2ce5e5e2b8b7e776334ab28ce2e69bff09be60edbb0b37";
+const HARDCODED_PASSWORD_HASH = "a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3";
 
 /* ---------- Senha ---------- */
 export function verifyPassword(password: string): boolean {
