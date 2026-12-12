@@ -14,6 +14,7 @@ type QrItem = {
     targetUrl?: string;
 };
 
+// 1. Componente interno que usa o hook
 function PrintContent() {
     const params = useSearchParams();
     const ids = (params.get("ids") || "").split(",").filter(Boolean);
@@ -63,7 +64,7 @@ function PrintContent() {
                 @media print {
                     @page { size: A4 portrait; margin: 10mm; }
                     body { background: #fff !important; }
-                    aside, header, nav { display: none !important; } /* ESCONDE A SIDEBAR NA IMPRESSÃO */
+                    aside, header, nav { display: none !important; }
                     main { padding: 0 !important; margin: 0 !important; overflow: visible !important; }
                     .qr-grid {
                         display: grid !important;
@@ -82,6 +83,7 @@ function PrintContent() {
     );
 }
 
+// 2. Componente exportado que envolve o conteúdo
 export default function PrintPage() {
     return (
         <Suspense fallback={<div className="p-8 text-zinc-400">Carregando impressão...</div>}>
