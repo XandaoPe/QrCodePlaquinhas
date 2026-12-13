@@ -11,20 +11,32 @@ export default function PixGenerator() {
     const [phone, setPhone] = useState("");
     const [loading, setLoading] = useState(false);
 
+    // Estados do Scanner
     const [isScanning, setIsScanning] = useState(false);
     const scannerRef = useRef<any>(null);
-
     const printRef = useRef<HTMLDivElement>(null);
 
-    // Lógica do Scanner de Câmera
+    // Limpeza ao desmontar o componente
     useEffect(() => {
-        if (!isScanning) return;
+        return () => {
+            if (scannerRef.current) {
+                scannerRef.current.stop().catch(console.error);
+            }
+        };
+    }, []);
 
-        import("html5-qrcode").then(({ Html5Qrcode }) => {
+    const startScanner = async () => {
+        try {
+            // Importação dinâmica para evitar erro de SSR
+            const { Html5Qrcode } = await import("html5-qrcode");
+
+            const element = document.getElementById("pix-reader");
+            if (!element) return;
+
             const html5QrCode = new Html5Qrcode("pix-reader");
             scannerRef.current = html5QrCode;
 
-            html5QrCode.start(
+            await html5QrCode.start(
                 { facingMode: "environment" },
                 { fps: 10, qrbox: { width: 250, height: 250 } },
                 (decodedText) => {
@@ -32,25 +44,30 @@ export default function PixGenerator() {
                         setPixCode(decodedText);
                         stopScanner();
                     } else {
-                        alert("O QR Code lido não é um código Pix válido.");
+                        // Opcional: alert("O QR Code lido não é um código Pix válido.");
                     }
                 },
-                (error) => { }
-            ).catch(() => {
-                alert("Não foi possível acessar a câmera.");
-                setIsScanning(false);
-            });
-        });
-
-        return () => stopScanner();
-    }, [isScanning]);
+                (error) => {
+                    // Ignora erros de leitura contínua (quando não há QR na tela)
+                }
+            );
+        } catch (err) {
+            console.error("Erro ao iniciar câmera:", err);
+            alert("Não foi possível acessar a câmera. Verifique as permissões do seu navegador.");
+            setIsScanning(false);
+        }
+    };
 
     const stopScanner = () => {
         if (scannerRef.current) {
             scannerRef.current.stop().then(() => {
                 scannerRef.current.clear();
+                scannerRef.current = null;
                 setIsScanning(false);
-            }).catch(console.error);
+            }).catch((err: any) => {
+                console.error(err);
+                setIsScanning(false);
+            });
         } else {
             setIsScanning(false);
         }
@@ -79,22 +96,17 @@ export default function PixGenerator() {
         }
     }
 
-    // NOVA FUNÇÃO: Gerar Imagem e Compartilhar
     async function sharePngToWhatsApp() {
         if (!printRef.current || !pixCode) return;
         setLoading(true);
 
         try {
-            // 1. Gera a imagem em PNG
             const dataUrl = await toPng(printRef.current, { pixelRatio: 3 });
-
-            // 2. Converte a Base64 em um arquivo (File) real
             const blob = await (await fetch(dataUrl)).blob();
             const file = new File([blob], `pix-${phone || "cliente"}.png`, { type: "image/png" });
 
             const textMessage = "Olá! Segue o QR Code para pagamento via Pix.";
 
-            // 3. Verifica se o navegador (celular) suporta compartilhar arquivos
             if (navigator.canShare && navigator.canShare({ files: [file] })) {
                 await navigator.share({
                     files: [file],
@@ -102,7 +114,7 @@ export default function PixGenerator() {
                     text: textMessage,
                 });
             } else {
-                // Fallback para Computador: Baixa a imagem e abre o WhatsApp Web
+                // Fallback para navegadores desktop (baixa a imagem e abre o Whats Web)
                 const a = document.createElement("a");
                 a.href = dataUrl;
                 a.download = `pix-${phone || "cliente"}.png`;
@@ -137,7 +149,13 @@ export default function PixGenerator() {
                                 className="w-full h-24 bg-[#09090b] border border-zinc-800 rounded-xl p-3 pr-12 text-zinc-100 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
                             />
                             <button
-                                onClick={() => setIsScanning(true)}
+                                onClick={() => {
+                                    setIsScanning(true);
+                                    // Delay para o modal e a div#pix-reader renderizarem na tela
+                                    setTimeout(() => {
+                                        startScanner();
+                                    }, 400);
+                                }}
                                 title="Escanear QR Code do Banco"
                                 className="absolute top-2 right-2 p-2 bg-zinc-800 hover:bg-zinc-700 text-indigo-400 rounded-lg transition-colors"
                             >
@@ -183,6 +201,7 @@ export default function PixGenerator() {
                         ref={printRef}
                         className="relative w-[350px] h-[350px] bg-white rounded-xl overflow-hidden shadow-2xl flex items-center justify-center"
                     >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                             src="/pix-bg.png"
                             alt="Fundo Pix"
@@ -191,7 +210,11 @@ export default function PixGenerator() {
 
                         {pixCode && (
                             <div className="absolute bottom-[10%] right-[10%] bg-white p-2 rounded-lg shadow-lg">
-                                <QRCodeCanvas value={pixCode} size={100} level="H" />
+                                <QRCodeCanvas
+                                    value={pixCode}
+                                    size={100}
+                                    level="H"
+                                />
                             </div>
                         )}
                     </div>
