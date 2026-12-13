@@ -52,11 +52,13 @@ export async function PATCH(
         if (k in body) {
             const v = (body as any)[k];
             if (k === "targetUrl" && v !== "" && v !== null && v !== undefined) {
-                // valida URL
-                try {
-                    new URL(v);
-                } catch {
-                    return NextResponse.json({ error: "URL inválida" }, { status: 400 });
+                // Se começar com 000201, é um código Pix (Copia e Cola) e deve ser aceito sem ser uma URL válida
+                if (!v.startsWith("000201")) {
+                    try {
+                        new URL(v);
+                    } catch {
+                        return NextResponse.json({ error: "URL inválida" }, { status: 400 });
+                    }
                 }
             }
             // permitir limpar campos opcionais (string vazia → undefined)
