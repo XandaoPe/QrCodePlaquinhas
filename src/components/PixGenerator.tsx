@@ -190,35 +190,24 @@ export default function PixGenerator() {
                 <div className="flex-1 flex justify-center">
                     <div
                         ref={printRef}
-                        className="relative w-[400px] h-[400px] bg-white rounded-xl overflow-hidden shadow-2xl flex items-center justify-center"
+                        className="relative w-[450px] aspect-square bg-white rounded-xl overflow-hidden shadow-2xl"
                     >
-                        {/* Imagem de Fundo (Plaquinha) */}
+                        {/* Imagem de Fundo */}
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                             src="/pix-bg.png"
                             alt="Fundo Pix"
-                            className="absolute inset-0 w-full h-full object-cover"
+                            className="absolute inset-0 w-full h-full object-fill"
                         />
 
-                        {/* Se tiver o código Pix, renderiza os dois QRs lado a lado */}
+                        {/* QRs Lado a Lado */}
                         {pixCode && (
-                            <div className="absolute bottom-[10%] w-full flex justify-between px-[12%]">
-                                {/* QR Code Esquerdo */}
-                                <div className="bg-white p-2 rounded-lg shadow-lg">
-                                    <QRCodeCanvas
-                                        value={pixCode}
-                                        size={110}
-                                        level="H"
-                                    />
+                            <div className="absolute bottom-[5%] left-0 right-0 flex justify-center items-center gap-[8%]">
+                                <div className="bg-white p-2 rounded-lg shadow-sm">
+                                    <QRCodeCanvas value={pixCode} size={120} level="M" />
                                 </div>
-
-                                {/* QR Code Direito */}
-                                <div className="bg-white p-2 rounded-lg shadow-lg">
-                                    <QRCodeCanvas
-                                        value={pixCode}
-                                        size={110}
-                                        level="H"
-                                    />
+                                <div className="bg-white p-2 rounded-lg shadow-sm">
+                                    <QRCodeCanvas value={pixCode} size={120} level="M" />
                                 </div>
                             </div>
                         )}
