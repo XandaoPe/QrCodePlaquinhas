@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LayoutDashboard, QrCode, Settings, LogOut, PlusCircle, Camera } from "lucide-react";
+import { LayoutDashboard, QrCode, Settings, LogOut, PlusCircle, Camera, Wallet } from "lucide-react";
 
 export default function Sidebar() {
     const pathname = usePathname();
@@ -17,6 +17,7 @@ export default function Sidebar() {
         { label: "Painel", href: "/dashboard", icon: LayoutDashboard },
         { label: "Escanear", href: "/qrcodes/scan", icon: Camera },
         { label: "Meus QRs", href: "/qrcodes", icon: QrCode },
+        { label: "Pix Zap", href: "/qrcodes/pix", icon: Wallet },
         { label: "Novo", href: "/qrcodes/new", icon: PlusCircle },
         { label: "Config", href: "/qrcodes/settings", icon: Settings },
     ];
