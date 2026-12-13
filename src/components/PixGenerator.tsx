@@ -200,14 +200,22 @@ export default function PixGenerator() {
                             className="absolute inset-0 w-full h-full object-fill"
                         />
 
-                        {/* QRs Lado a Lado */}
+                        {/* QRs Lado a Lado, posicionados no rodapé */}
                         {pixCode && (
-                            <div className="absolute bottom-[5%] left-0 right-0 flex justify-center items-center gap-[8%]">
-                                <div className="bg-white p-2 rounded-lg shadow-sm">
-                                    <QRCodeCanvas value={pixCode} size={120} level="M" />
+                            <div className="absolute bottom-[2%] left-0 right-0 flex justify-between px-[5%]">
+                                <div className="bg-white p-1.5 rounded-lg shadow-sm">
+                                    <QRCodeCanvas
+                                        value={pixCode}
+                                        size={130}
+                                        level="M"
+                                    />
                                 </div>
-                                <div className="bg-white p-2 rounded-lg shadow-sm">
-                                    <QRCodeCanvas value={pixCode} size={120} level="M" />
+                                <div className="bg-white p-1.5 rounded-lg shadow-sm">
+                                    <QRCodeCanvas
+                                        value={pixCode}
+                                        size={130}
+                                        level="M"
+                                    />
                                 </div>
                             </div>
                         )}
