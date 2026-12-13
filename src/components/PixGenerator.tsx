@@ -16,7 +16,6 @@ export default function PixGenerator() {
     const scannerRef = useRef<any>(null);
     const printRef = useRef<HTMLDivElement>(null);
 
-    // Limpeza ao desmontar o componente
     useEffect(() => {
         return () => {
             if (scannerRef.current) {
@@ -27,7 +26,6 @@ export default function PixGenerator() {
 
     const startScanner = async () => {
         try {
-            // Importação dinâmica para evitar erro de SSR
             const { Html5Qrcode } = await import("html5-qrcode");
 
             const element = document.getElementById("pix-reader");
@@ -43,13 +41,9 @@ export default function PixGenerator() {
                     if (decodedText.startsWith("000201")) {
                         setPixCode(decodedText);
                         stopScanner();
-                    } else {
-                        // Opcional: alert("O QR Code lido não é um código Pix válido.");
                     }
                 },
-                (error) => {
-                    // Ignora erros de leitura contínua (quando não há QR na tela)
-                }
+                (error) => { }
             );
         } catch (err) {
             console.error("Erro ao iniciar câmera:", err);
@@ -114,7 +108,6 @@ export default function PixGenerator() {
                     text: textMessage,
                 });
             } else {
-                // Fallback para navegadores desktop (baixa a imagem e abre o Whats Web)
                 const a = document.createElement("a");
                 a.href = dataUrl;
                 a.download = `pix-${phone || "cliente"}.png`;
@@ -137,7 +130,7 @@ export default function PixGenerator() {
         <>
             <div className="flex flex-col md:flex-row gap-8 max-w-5xl mx-auto p-6">
                 <div className="flex-1 bg-[#121214] border border-zinc-800 rounded-2xl p-6 space-y-4">
-                    <h2 className="text-xl font-bold text-white mb-4">Gerador de Cartão Pix</h2>
+                    <h2 className="text-xl font-bold text-white mb-4">Gerador de Cartão Pix Duplo</h2>
 
                     <div>
                         <label className="block text-sm mb-1 text-zinc-300">Código Pix (Copia e Cola)</label>
@@ -151,10 +144,7 @@ export default function PixGenerator() {
                             <button
                                 onClick={() => {
                                     setIsScanning(true);
-                                    // Delay para o modal e a div#pix-reader renderizarem na tela
-                                    setTimeout(() => {
-                                        startScanner();
-                                    }, 400);
+                                    setTimeout(() => startScanner(), 400);
                                 }}
                                 title="Escanear QR Code do Banco"
                                 className="absolute top-2 right-2 p-2 bg-zinc-800 hover:bg-zinc-700 text-indigo-400 rounded-lg transition-colors"
@@ -196,11 +186,13 @@ export default function PixGenerator() {
                     </div>
                 </div>
 
+                {/* Área de Prévia */}
                 <div className="flex-1 flex justify-center">
                     <div
                         ref={printRef}
-                        className="relative w-[350px] h-[350px] bg-white rounded-xl overflow-hidden shadow-2xl flex items-center justify-center"
+                        className="relative w-[400px] h-[400px] bg-white rounded-xl overflow-hidden shadow-2xl flex items-center justify-center"
                     >
+                        {/* Imagem de Fundo (Plaquinha) */}
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                             src="/pix-bg.png"
@@ -208,13 +200,26 @@ export default function PixGenerator() {
                             className="absolute inset-0 w-full h-full object-cover"
                         />
 
+                        {/* Se tiver o código Pix, renderiza os dois QRs lado a lado */}
                         {pixCode && (
-                            <div className="absolute bottom-[10%] right-[10%] bg-white p-2 rounded-lg shadow-lg">
-                                <QRCodeCanvas
-                                    value={pixCode}
-                                    size={100}
-                                    level="H"
-                                />
+                            <div className="absolute bottom-[10%] w-full flex justify-between px-[12%]">
+                                {/* QR Code Esquerdo */}
+                                <div className="bg-white p-2 rounded-lg shadow-lg">
+                                    <QRCodeCanvas
+                                        value={pixCode}
+                                        size={110}
+                                        level="H"
+                                    />
+                                </div>
+
+                                {/* QR Code Direito */}
+                                <div className="bg-white p-2 rounded-lg shadow-lg">
+                                    <QRCodeCanvas
+                                        value={pixCode}
+                                        size={110}
+                                        level="H"
+                                    />
+                                </div>
                             </div>
                         )}
                     </div>
