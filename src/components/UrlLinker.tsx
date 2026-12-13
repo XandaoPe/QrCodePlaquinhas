@@ -11,7 +11,6 @@ const LINK_TYPES = [
     { id: "whatsapp", label: "WhatsApp", prefix: "https://wa.me/55", placeholder: "Ex: 11999999999" },
     { id: "instagram", label: "Instagram", prefix: "https://www.instagram.com/", placeholder: "Ex: @seu_perfil" },
     { id: "google", label: "Google (Avaliações)", prefix: "", placeholder: "Cole o link completo do Google" },
-    { id: "pix", label: "Pix (Copia e Cola)", prefix: "", placeholder: "Cole o código Pix completo (000201...)" },
     { id: "outro", label: "Outro (Link Livre)", prefix: "", placeholder: "https://..." },
 ];
 
@@ -79,7 +78,7 @@ export default function UrlLinker({ value, onChange }: Props) {
                         onChange={(e) => handleVariableChange(e.target.value)}
                         placeholder={currentType?.placeholder}
                         className="w-full bg-transparent px-2 py-2 text-zinc-100 focus:outline-none"
-                        required={type !== "outro" && type !== "pix"}
+                        required={type !== "outro"}
                     />
                 </div>
                 <p className="text-xs text-zinc-500 mt-1">
