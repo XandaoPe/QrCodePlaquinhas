@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Plus, ExternalLink, Edit2, Power, Trash2, Loader2, QrCode, Printer, Link2 } from "lucide-react";
+import { Plus, ExternalLink, Edit2, Power, Trash2, Loader2, QrCode, Printer, Link2, Camera } from "lucide-react";
 
 type QrItem = {
     _id: string;
@@ -73,16 +73,21 @@ export default function QrListPage() {
     }
 
     return (
-        <div className="p-8">
+        <div className="p-4 md:p-8">
             <div className="max-w-6xl mx-auto">
-                <header className="flex items-center justify-between mb-8">
+                <header className="flex flex-col md:flex-row md:items-center justify-between mb-6 md:mb-8 gap-4">
                     <div>
                         <h1 className="text-2xl font-bold tracking-tight text-white mb-1">Meus QR Codes</h1>
                         <p className="text-sm text-zinc-400">Gerencie os códigos gerados e seus destinos.</p>
                     </div>
-                    <Link href="/qrcodes/new" className="bg-white text-black hover:bg-zinc-200 px-4 py-2.5 rounded-lg text-sm font-medium flex items-center gap-2 transition-colors shadow-sm">
-                        <Plus size={16} /> Gerar Lote
-                    </Link>
+                    <div className="flex items-center gap-2">
+                        <Link href="/qrcodes/scan" className="bg-[#121214] border border-zinc-800 hover:bg-zinc-800 text-white px-4 py-2.5 rounded-lg text-sm font-medium flex items-center gap-2 transition-colors">
+                            <Camera size={16} /> Escanear
+                        </Link>
+                        <Link href="/qrcodes/new" className="bg-white text-black hover:bg-zinc-200 px-4 py-2.5 rounded-lg text-sm font-medium flex items-center gap-2 transition-colors shadow-sm">
+                            <Plus size={16} /> Gerar Lote
+                        </Link>
+                    </div>
                 </header>
 
                 <div className="flex items-center justify-between mb-5 bg-[#121214] border border-zinc-800/60 rounded-xl px-4 py-3">
