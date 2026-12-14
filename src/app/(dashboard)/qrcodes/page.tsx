@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Plus, ExternalLink, Edit2, Power, Trash2, Loader2, QrCode, Printer, Link2, Camera } from "lucide-react";
+import { Plus, ExternalLink, Edit2, Power, Trash2, Loader2, QrCode, Printer, Link2, Camera, FileDown } from "lucide-react";
 
 type QrItem = {
     _id: string;
@@ -12,7 +12,10 @@ type QrItem = {
     targetUrl?: string;
     active: boolean;
     scans: number;
+    printedLayout?: string;
 };
+
+type FilterType = "all" | "printed" | "unprinted";
 
 export default function QrListPage() {
     const router = useRouter();
@@ -20,6 +23,7 @@ export default function QrListPage() {
     const [loading, setLoading] = useState(true);
     const [actionLoading, setActionLoading] = useState<string | null>(null);
     const [selected, setSelected] = useState<Set<string>>(new Set());
+    const [filter, setFilter] = useState<FilterType>("unprinted"); // Default: Não impressas
 
     async function load() {
         setLoading(true);
@@ -60,7 +64,7 @@ export default function QrListPage() {
     }
 
     function selectAll() {
-        setSelected(new Set(items.map((i) => i._id)));
+        setSelected(new Set(filteredItems.map((i) => i._id)));
     }
     function clearSelection() {
         setSelected(new Set());
@@ -71,6 +75,12 @@ export default function QrListPage() {
         const ids = Array.from(selected).join(",");
         router.push(`/qrcodes/print?ids=${ids}`);
     }
+
+    const filteredItems = items.filter((it) => {
+        if (filter === "all") return true;
+        if (filter === "printed") return !!it.printedLayout;
+        return !it.printedLayout;
+    });
 
     return (
         <div className="p-4 md:p-8">
@@ -84,16 +94,35 @@ export default function QrListPage() {
                         <Link href="/qrcodes/scan" className="bg-[#121214] border border-zinc-800 hover:bg-zinc-800 text-white px-4 py-2.5 rounded-lg text-sm font-medium flex items-center gap-2 transition-colors">
                             <Camera size={16} /> Escanear
                         </Link>
+                        <Link href="/qrcodes/export" className="bg-[#121214] border border-zinc-800 hover:bg-zinc-800 text-white px-4 py-2.5 rounded-lg text-sm font-medium flex items-center gap-2 transition-colors">
+                            <FileDown size={16} /> Exportar A4
+                        </Link>
                         <Link href="/qrcodes/new" className="bg-white text-black hover:bg-zinc-200 px-4 py-2.5 rounded-lg text-sm font-medium flex items-center gap-2 transition-colors shadow-sm">
                             <Plus size={16} /> Gerar Lote
                         </Link>
                     </div>
                 </header>
 
+                {/* Filtros */}
+                <div className="flex items-center gap-2 mb-5 bg-[#121214] border border-zinc-800/60 rounded-xl px-4 py-2 w-fit">
+                    {(["unprinted", "printed", "all"] as FilterType[]).map((f) => (
+                        <button
+                            key={f}
+                            onClick={() => setFilter(f)}
+                            className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${filter === f
+                                    ? "bg-indigo-600 text-white"
+                                    : "text-zinc-400 hover:bg-zinc-800 hover:text-white"
+                                }`}
+                        >
+                            {f === "all" ? "Todas" : f === "printed" ? "Impressas" : "Não impressas"}
+                        </button>
+                    ))}
+                </div>
+
                 <div className="flex items-center justify-between mb-5 bg-[#121214] border border-zinc-800/60 rounded-xl px-4 py-3">
                     <div className="flex items-center gap-3 text-sm">
                         <span className="text-zinc-400">
-                            {selected.size > 0 ? `${selected.size} selecionado(s)` : `${items.length} QR(s) no total`}
+                            {selected.size > 0 ? `${selected.size} selecionado(s)` : `${filteredItems.length} QR(s) no total`}
                         </span>
                         <button onClick={selectAll} className="text-indigo-400 hover:text-indigo-300">Selecionar todos</button>
                         {selected.size > 0 && (
@@ -114,18 +143,18 @@ export default function QrListPage() {
                         <Loader2 className="animate-spin mb-4" size={32} />
                         <p>Carregando seus códigos...</p>
                     </div>
-                ) : items.length === 0 ? (
+                ) : filteredItems.length === 0 ? (
                     <div className="text-center py-20 border border-zinc-800 border-dashed rounded-2xl bg-[#121214]/50">
                         <QrCode size={48} className="mx-auto text-zinc-600 mb-4" />
-                        <h3 className="text-lg font-medium text-zinc-300">Nenhum QR Code cadastrado</h3>
-                        <p className="text-sm text-zinc-500 mb-6 mt-1">Gere um lote de QRs para começar.</p>
+                        <h3 className="text-lg font-medium text-zinc-300">Nenhum QR Code encontrado</h3>
+                        <p className="text-sm text-zinc-500 mb-6 mt-1">Tente mudar o filtro ou gere um novo lote.</p>
                         <Link href="/qrcodes/new" className="inline-flex bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 rounded-lg text-sm font-medium transition-colors">
                             Gerar lote
                         </Link>
                     </div>
                 ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                        {items.map((it) => {
+                        {filteredItems.map((it) => {
                             const linked = !!it.targetUrl;
                             const isSel = selected.has(it._id);
                             return (
@@ -154,6 +183,13 @@ export default function QrListPage() {
                                         <span className="text-zinc-500">Escaneamentos</span>
                                         <span className="font-medium text-zinc-200">{it.scans}</span>
                                     </div>
+
+                                    {it.printedLayout && (
+                                        <div className="mb-4 text-xs text-zinc-400 bg-zinc-900/60 border border-zinc-800 rounded-lg px-2.5 py-1.5 flex items-center justify-between">
+                                            <span>Placa impressa:</span>
+                                            <span className="font-semibold text-indigo-400 capitalize">{it.printedLayout}</span>
+                                        </div>
+                                    )}
 
                                     <div className="flex items-center gap-2 pt-4 border-t border-zinc-800/60">
                                         <Link href={`/qrcodes/${it._id}`} className={`flex-1 text-white text-sm py-2 rounded-lg transition-colors flex items-center justify-center gap-2 ${linked ? "bg-zinc-800 hover:bg-zinc-700" : "bg-indigo-600 hover:bg-indigo-500"}`}>

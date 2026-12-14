@@ -8,6 +8,7 @@ export interface QrDoc {
     targetUrl?: string;
     active: boolean;
     scans: number;
+    printedLayout?: "google" | "instagram" | "facebook" | "whatsapp";
     createdAt: Date;
     updatedAt: Date;
 }

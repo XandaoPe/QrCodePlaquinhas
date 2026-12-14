@@ -13,6 +13,7 @@ type QrItem = {
     companyName?: string;
     phone?: string;
     targetUrl?: string;
+    printedLayout?: string;
 };
 
 const LAYOUTS: { id: "google" | "instagram" | "facebook" | "whatsapp"; label: string }[] = [
@@ -58,15 +59,35 @@ export default function ExportPage() {
         .filter(Boolean)
         .map((i) => ({ _id: i!._id, code: i!.code }));
 
+    async function markAsPrinted() {
+        try {
+            await fetch("/api/qrcodes/mark-printed", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ ids: selectedIds, layout }),
+            });
+            // Atualiza a lista local para refletir a mudança
+            setItems((prev) =>
+                prev.map((it) =>
+                    selectedIds.includes(it._id) ? { ...it, printedLayout: layout } : it
+                )
+            );
+        } catch (e) {
+            console.error("Erro ao marcar como impresso:", e);
+        }
+    }
+
     async function handleExportPdf() {
         if (!sheetRef.current || selectedItems.length === 0) return;
         setExporting(true);
         try {
-            // pixelRatio alto para garantir nitidez do QR na impressão
             const dataUrl = await toPng(sheetRef.current, { pixelRatio: 3 });
             const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
             pdf.addImage(dataUrl, "PNG", 0, 0, 210, 297);
             pdf.save(`lote-${layout}.pdf`);
+
+            // Marca como impresso após gerar o PDF
+            await markAsPrinted();
         } catch (e) {
             console.error("Erro ao gerar PDF:", e);
         } finally {
@@ -83,6 +104,9 @@ export default function ExportPage() {
             a.href = dataUrl;
             a.download = `lote-${layout}.png`;
             a.click();
+
+            // Marca como impresso após gerar o PNG
+            await markAsPrinted();
         } catch (e) {
             console.error("Erro ao gerar PNG:", e);
         } finally {
@@ -153,7 +177,14 @@ export default function ExportPage() {
                                                         : "bg-[#09090b] border-zinc-800 text-zinc-300 hover:border-zinc-700"
                                                     }`}
                                             >
-                                                <span className="font-mono font-semibold">{it.code}</span>
+                                                <div className="flex items-center gap-2">
+                                                    <span className="font-mono font-semibold">{it.code}</span>
+                                                    {it.printedLayout && (
+                                                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400 border border-zinc-700">
+                                                            {it.printedLayout}
+                                                        </span>
+                                                    )}
+                                                </div>
                                                 <span className="text-xs text-zinc-400 truncate max-w-[50%]">
                                                     {it.companyName || "Sem empresa"}
                                                 </span>
@@ -188,7 +219,6 @@ export default function ExportPage() {
                     <div className="bg-[#121214] border border-zinc-800 rounded-2xl p-5 flex flex-col items-center">
                         <p className="text-sm text-zinc-400 mb-3">Prévia da Folha A4</p>
                         <div className="w-full overflow-auto flex justify-center">
-                            {/* Wrapper de escala só para caber na tela; o ref aponta para o tamanho real A4 */}
                             <div style={{ transform: "scale(0.42)", transformOrigin: "top center", width: "210mm", height: "297mm", flexShrink: 0 }}>
                                 <div ref={sheetRef}>
                                     <ExportLayoutA4 layout={layout} items={selectedItems} />
