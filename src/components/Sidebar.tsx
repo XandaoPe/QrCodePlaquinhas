@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LayoutDashboard, QrCode, Settings, LogOut, PlusCircle, Camera, Wallet } from "lucide-react";
+import { LayoutDashboard, QrCode, Settings, LogOut, PlusCircle, Camera, Wallet, FileDown } from "lucide-react";
 
 export default function Sidebar() {
     const pathname = usePathname();
@@ -18,17 +18,15 @@ export default function Sidebar() {
         { label: "Escanear", href: "/qrcodes/scan", icon: Camera },
         { label: "Meus QRs", href: "/qrcodes", icon: QrCode },
         { label: "Pix Zap", href: "/qrcodes/pix", icon: Wallet },
+        { label: "Exportar A4", href: "/qrcodes/export", icon: FileDown },
         { label: "Novo", href: "/qrcodes/new", icon: PlusCircle },
         { label: "Config", href: "/qrcodes/settings", icon: Settings },
     ];
 
-    // Função para checar se o item está ativo
     const isActive = (href: string) => {
-        // Se for a raiz de QRs, só ativa se for EXATAMENTE /qrcodes
         if (href === "/qrcodes") {
             return pathname === "/qrcodes";
         }
-        // Para os outros (ex: /qrcodes/scan), ativa se for exato ou se for sub-rota
         return pathname === href || pathname.startsWith(`${href}/`);
     };
 
@@ -75,7 +73,7 @@ export default function Sidebar() {
             </div>
 
             {/* Versão Mobile (Bottom Navigation) */}
-            <div className="md:hidden fixed bottom-0 left-0 right-0 bg-[#121214] border-t border-zinc-800/60 z-50 flex items-center justify-around pb-safe pt-1">
+            <div className="md:hidden fixed bottom-0 left-0 right-0 bg-[#121214] border-t border-zinc-800/60 z-50 flex items-center justify-around pb-safe pt-1 overflow-x-auto">
                 {navItems.map((item) => {
                     const active = isActive(item.href);
                     const Icon = item.icon;
@@ -83,7 +81,7 @@ export default function Sidebar() {
                         <Link
                             key={item.href}
                             href={item.href}
-                            className={`flex flex-col items-center justify-center w-full py-2 gap-1 text-[10px] font-medium transition-colors ${active ? "text-indigo-400" : "text-zinc-500 hover:text-zinc-300"
+                            className={`flex flex-col items-center justify-center min-w-[60px] py-2 gap-1 text-[10px] font-medium transition-colors ${active ? "text-indigo-400" : "text-zinc-500 hover:text-zinc-300"
                                 }`}
                         >
                             <Icon size={20} className={active ? "fill-indigo-400/20" : ""} />
