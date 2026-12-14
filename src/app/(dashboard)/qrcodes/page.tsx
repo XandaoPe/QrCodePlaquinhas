@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Plus, ExternalLink, Edit2, Power, Trash2, Loader2, QrCode, Printer, Link2, Camera, FileDown } from "lucide-react";
+import { Plus, ExternalLink, Edit2, Power, Trash2, Loader2, QrCode, Printer, Link2, Camera, FileDown, Search, X } from "lucide-react";
 
 type QrItem = {
     _id: string;
@@ -23,9 +23,8 @@ export default function QrListPage() {
     const [loading, setLoading] = useState(true);
     const [actionLoading, setActionLoading] = useState<string | null>(null);
     const [selected, setSelected] = useState<Set<string>>(new Set());
-
-    // Default alterado para "all" (Todas)
     const [filter, setFilter] = useState<FilterType>("all");
+    const [search, setSearch] = useState("");
 
     async function load() {
         setLoading(true);
@@ -78,11 +77,32 @@ export default function QrListPage() {
         router.push(`/qrcodes/print?ids=${ids}`);
     }
 
-    const filteredItems = items.filter((it) => {
-        if (filter === "all") return true;
-        if (filter === "printed") return !!it.printedLayout;
-        return !it.printedLayout;
-    });
+    // Filtra por aba e depois pela busca dinâmica em todos os campos
+    const filteredItems = items
+        .filter((it) => {
+            if (filter === "all") return true;
+            if (filter === "printed") return !!it.printedLayout;
+            return !it.printedLayout;
+        })
+        .filter((it) => {
+            const q = search.trim().toLowerCase();
+            if (!q) return true;
+            const haystack = [
+                it.code,
+                it.companyName || "",
+                it.phone || "",
+                it.targetUrl || "",
+                it.printedLayout || "",
+                it.active ? "ativo" : "inativo",
+                it.targetUrl ? "com url vinculado" : "sem url livre",
+            ]
+                .join(" ")
+                .toLowerCase();
+            return haystack.includes(q);
+        })
+        .sort((a, b) =>
+            b.code.localeCompare(a.code, undefined, { numeric: true, sensitivity: "base" })
+        );
 
     return (
         <div className="p-4 md:p-8">
@@ -105,20 +125,43 @@ export default function QrListPage() {
                     </div>
                 </header>
 
-                {/* Filtros */}
-                <div className="flex items-center gap-2 mb-5 bg-[#121214] border border-zinc-800/60 rounded-xl px-4 py-2 w-fit">
-                    {(["all", "printed", "unprinted"] as FilterType[]).map((f) => (
-                        <button
-                            key={f}
-                            onClick={() => setFilter(f)}
-                            className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${filter === f
-                                    ? "bg-indigo-600 text-white"
-                                    : "text-zinc-400 hover:bg-zinc-800 hover:text-white"
-                                }`}
-                        >
-                            {f === "all" ? "Todas" : f === "printed" ? "Impressas" : "Não impressas"}
-                        </button>
-                    ))}
+                {/* Barra de Pesquisa + Filtros */}
+                <div className="flex flex-col md:flex-row md:items-center gap-3 mb-5">
+                    <div className="relative flex-1 max-w-md">
+                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <Search size={16} className="text-zinc-500" />
+                        </div>
+                        <input
+                            type="text"
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            placeholder="Buscar por código, empresa, telefone, URL..."
+                            className="w-full bg-[#121214] border border-zinc-800 rounded-xl pl-9 pr-9 py-2.5 text-sm text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 placeholder:text-zinc-600"
+                        />
+                        {search && (
+                            <button
+                                onClick={() => setSearch("")}
+                                className="absolute inset-y-0 right-0 pr-3 flex items-center text-zinc-500 hover:text-zinc-300"
+                            >
+                                <X size={16} />
+                            </button>
+                        )}
+                    </div>
+
+                    <div className="flex items-center gap-2 bg-[#121214] border border-zinc-800/60 rounded-xl px-4 py-2 w-fit">
+                        {(["all", "printed", "unprinted"] as FilterType[]).map((f) => (
+                            <button
+                                key={f}
+                                onClick={() => setFilter(f)}
+                                className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${filter === f
+                                        ? "bg-indigo-600 text-white"
+                                        : "text-zinc-400 hover:bg-zinc-800 hover:text-white"
+                                    }`}
+                            >
+                                {f === "all" ? "Todas" : f === "printed" ? "Impressas" : "Não impressas"}
+                            </button>
+                        ))}
+                    </div>
                 </div>
 
                 <div className="flex items-center justify-between mb-5 bg-[#121214] border border-zinc-800/60 rounded-xl px-4 py-3">
@@ -136,7 +179,7 @@ export default function QrListPage() {
                         disabled={selected.size === 0}
                         className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed text-white px-4 py-2 rounded-lg text-sm flex items-center gap-2"
                     >
-                        <Printer size={16} /> Imprimir selecionados
+                        <Printer size={16} /> Imprimir selecionados(apenas qrCodes)
                     </button>
                 </div>
 
@@ -149,7 +192,9 @@ export default function QrListPage() {
                     <div className="text-center py-20 border border-zinc-800 border-dashed rounded-2xl bg-[#121214]/50">
                         <QrCode size={48} className="mx-auto text-zinc-600 mb-4" />
                         <h3 className="text-lg font-medium text-zinc-300">Nenhum QR Code encontrado</h3>
-                        <p className="text-sm text-zinc-500 mb-6 mt-1">Tente mudar o filtro ou gere um novo lote.</p>
+                        <p className="text-sm text-zinc-500 mb-6 mt-1">
+                            {search ? "Nenhum resultado para a busca." : "Tente mudar o filtro ou gere um novo lote."}
+                        </p>
                         <Link href="/qrcodes/new" className="inline-flex bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 rounded-lg text-sm font-medium transition-colors">
                             Gerar lote
                         </Link>

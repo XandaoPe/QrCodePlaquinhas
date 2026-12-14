@@ -21,7 +21,6 @@ export default function UrlLinker({ value, onChange }: Props) {
 
     useEffect(() => {
         if (!value) return;
-        // Procura primeiro os tipos com prefixo (mais específicos)
         const found = LINK_TYPES.find((t) => t.prefix && value.startsWith(t.prefix));
         if (found) {
             setType(found.id);
@@ -30,7 +29,7 @@ export default function UrlLinker({ value, onChange }: Props) {
             setType("outro");
             setVariablePart(value);
         }
-    }, []); // Executa apenas na montagem
+    }, []);
 
     function handleTypeChange(newType: string) {
         setType(newType);
@@ -88,7 +87,19 @@ export default function UrlLinker({ value, onChange }: Props) {
                     />
                 </div>
                 <p className="text-xs text-zinc-500 mt-1">
-                    URL final: <span className="text-indigo-400 break-all">{value || "Aguardando preenchimento..."}</span>
+                    URL final:{" "}
+                    {value ? (
+                        <a
+                            href={value}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-indigo-400 hover:text-indigo-300 underline break-all transition-colors"
+                        >
+                            {value}
+                        </a>
+                    ) : (
+                        <span className="text-zinc-500">Aguardando preenchimento...</span>
+                    )}
                 </p>
             </div>
         </div>
