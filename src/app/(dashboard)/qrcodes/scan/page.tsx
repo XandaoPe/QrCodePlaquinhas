@@ -11,73 +11,138 @@ export default function ScanQrPage() {
     const [loading, setLoading] = useState(false);
     const [isScanning, setIsScanning] = useState(true);
     const scannerRef = useRef<any>(null);
+    const isMountedRef = useRef(true);
+    const hasScannedRef = useRef(false);
+
+    // Função segura para parar e limpar o scanner sem lançar exceção
+    const safeStopScanner = async () => {
+        const scanner = scannerRef.current;
+        scannerRef.current = null;
+
+        if (!scanner) return;
+
+        try {
+            // Só tenta parar se estiver de fato escaneando
+            if (typeof scanner.isScanning === "boolean" && scanner.isScanning) {
+                await scanner.stop();
+            }
+        } catch (e) {
+            // Ignora erros de câmera já encerrada pelo sistema
+        }
+
+        try {
+            if (typeof scanner.clear === "function") {
+                scanner.clear();
+            }
+        } catch (e) {
+            // Ignora erros de DOM já desmontado
+        }
+    };
 
     useEffect(() => {
-        // Importação dinâmica para não quebrar no SSR (Server-Side Rendering)
-        import("html5-qrcode").then(({ Html5Qrcode }) => {
-            const html5QrCode = new Html5Qrcode("reader");
-            scannerRef.current = html5QrCode;
+        isMountedRef.current = true;
 
-            html5QrCode.start(
-                { facingMode: "environment" }, // Câmera traseira
-                { fps: 10, qrbox: { width: 250, height: 250 } },
-                async (decodedText) => {
-                    // Quando lê o QR Code, para a câmera
-                    html5QrCode.stop().then(() => setIsScanning(false)).catch(console.error);
+        const startScanner = async () => {
+            try {
+                const { Html5Qrcode } = await import("html5-qrcode");
 
-                    setLoading(true);
-                    setError("");
+                // Se o componente desmontou antes da importação terminar, aborta
+                if (!isMountedRef.current) return;
 
-                    try {
-                        // A URL lida será algo como: https://seudominio.com/r/QR-0001
-                        // Vamos extrair apenas o "QR-0001"
-                        const urlObj = new URL(decodedText);
-                        const pathParts = urlObj.pathname.split("/");
-                        const code = pathParts[pathParts.length - 1];
+                const element = document.getElementById("reader");
+                if (!element) return;
 
-                        if (!code) throw new Error("QR Code inválido.");
+                const html5QrCode = new Html5Qrcode("reader");
+                scannerRef.current = html5QrCode;
 
-                        // Busca o QR no banco de dados
-                        const res = await fetch("/api/qrcodes");
-                        if (!res.ok) throw new Error("Erro ao conectar com o servidor.");
+                await html5QrCode.start(
+                    { facingMode: "environment" },
+                    { fps: 10, qrbox: { width: 250, height: 250 } },
+                    async (decodedText) => {
+                        // Evita processar o mesmo scan duas vezes
+                        if (hasScannedRef.current) return;
+                        hasScannedRef.current = true;
 
-                        const items = await res.json();
-                        const foundItem = items.find((i: any) => i.code === code);
+                        await safeStopScanner();
+                        if (!isMountedRef.current) return;
 
-                        if (foundItem) {
-                            // Se encontrou, redireciona para a página de vínculo
-                            router.push(`/qrcodes/${foundItem._id}`);
-                        } else {
-                            setError(`QR Code "${code}" não encontrado no sistema.`);
+                        setIsScanning(false);
+                        setLoading(true);
+                        setError("");
+
+                        try {
+                            const urlObj = new URL(decodedText);
+                            const pathParts = urlObj.pathname.split("/");
+                            const code = pathParts[pathParts.length - 1];
+
+                            if (!code) throw new Error("QR Code inválido.");
+
+                            const res = await fetch("/api/qrcodes");
+                            if (!res.ok) throw new Error("Erro ao conectar com o servidor.");
+
+                            const items = await res.json();
+                            const foundItem = items.find((i: any) => i.code === code);
+
+                            if (foundItem) {
+                                router.push(`/qrcodes/${foundItem._id}`);
+                            } else {
+                                hasScannedRef.current = false;
+                                setError(`QR Code "${code}" não encontrado no sistema.`);
+                                setLoading(false);
+                            }
+                        } catch {
+                            hasScannedRef.current = false;
+                            setError("O código lido não é válido ou não pertence a este sistema.");
                             setLoading(false);
                         }
-                    } catch (err: any) {
-                        setError("O código lido não é válido ou não pertence a este sistema.");
-                        setLoading(false);
+                    },
+                    () => {
+                        // Erros normais de leitura contínua são ignorados
                     }
-                },
-                (errorMessage) => {
-                    // Erros de leitura (ex: nenhum QR na tela) são ignorados para não poluir o console
-                }
-            ).catch((err) => {
+                );
+            } catch (err) {
+                if (!isMountedRef.current) return;
                 setError("Não foi possível acessar a câmera. Verifique as permissões do navegador.");
                 setIsScanning(false);
-            });
-        });
-
-        // Limpeza ao sair da tela
-        return () => {
-            if (scannerRef.current) {
-                scannerRef.current.stop().catch(console.error);
             }
         };
+
+        // Pequeno delay para garantir que a div#reader está no DOM
+        const timer = setTimeout(() => {
+            startScanner();
+        }, 250);
+
+        // Cleanup ao sair da página (ex: botão voltar nativo do celular)
+        return () => {
+            isMountedRef.current = false;
+            clearTimeout(timer);
+            safeStopScanner();
+        };
     }, [router]);
+
+    // Também intercepta a navegação para garantir que a câmera pare antes de sair
+    useEffect(() => {
+        const handleBeforeUnload = () => {
+            safeStopScanner();
+        };
+        window.addEventListener("pagehide", handleBeforeUnload);
+        window.addEventListener("beforeunload", handleBeforeUnload);
+
+        return () => {
+            window.removeEventListener("pagehide", handleBeforeUnload);
+            window.removeEventListener("beforeunload", handleBeforeUnload);
+        };
+    }, []);
 
     return (
         <div className="min-h-screen bg-[#09090b] text-zinc-100 flex flex-col">
             <header className="border-b border-zinc-800/60 bg-[#121214]/80 backdrop-blur-md sticky top-0 z-10">
                 <div className="max-w-3xl mx-auto px-6 h-16 flex items-center gap-4">
-                    <Link href="/dashboard" className="p-2 hover:bg-zinc-800 rounded-lg transition-colors text-zinc-400 hover:text-white">
+                    <Link
+                        href="/dashboard"
+                        onClick={() => { safeStopScanner(); }}
+                        className="p-2 hover:bg-zinc-800 rounded-lg transition-colors text-zinc-400 hover:text-white"
+                    >
                         <ArrowLeft size={20} />
                     </Link>
                     <h1 className="text-lg font-semibold tracking-tight flex items-center gap-2">
@@ -93,7 +158,6 @@ export default function ScanQrPage() {
                         Aponte a câmera do celular para o QR Code impresso na plaquinha para vincular.
                     </p>
 
-                    {/* Área do leitor da câmera */}
                     <div className="w-full aspect-square bg-black rounded-xl overflow-hidden relative border border-zinc-800 mb-6">
                         <div id="reader" className="w-full h-full"></div>
 

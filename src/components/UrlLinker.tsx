@@ -10,6 +10,7 @@ type Props = {
 const LINK_TYPES = [
     { id: "whatsapp", label: "WhatsApp", prefix: "https://wa.me/55", placeholder: "Ex: 11999999999" },
     { id: "instagram", label: "Instagram", prefix: "https://www.instagram.com/", placeholder: "Ex: @seu_perfil" },
+    { id: "facebook", label: "Facebook", prefix: "https://www.facebook.com/", placeholder: "Ex: @seu_perfil ou pagina" },
     { id: "google", label: "Google (Avaliações)", prefix: "", placeholder: "Cole o link completo do Google" },
     { id: "outro", label: "Outro (Link Livre)", prefix: "", placeholder: "https://..." },
 ];
@@ -18,14 +19,14 @@ export default function UrlLinker({ value, onChange }: Props) {
     const [type, setType] = useState("whatsapp");
     const [variablePart, setVariablePart] = useState("");
 
-    // Inicializa o campo variável se já houver um valor salvo
     useEffect(() => {
         if (!value) return;
+        // Procura primeiro os tipos com prefixo (mais específicos)
         const found = LINK_TYPES.find((t) => t.prefix && value.startsWith(t.prefix));
         if (found) {
             setType(found.id);
             setVariablePart(value.replace(found.prefix, ""));
-        } else if (value) {
+        } else {
             setType("outro");
             setVariablePart(value);
         }
@@ -33,13 +34,18 @@ export default function UrlLinker({ value, onChange }: Props) {
 
     function handleTypeChange(newType: string) {
         setType(newType);
-        setVariablePart(""); // Limpa o campo ao trocar de tipo
+        setVariablePart("");
         onChange("");
     }
 
     function handleVariableChange(val: string) {
-        // Remove espaços e formatação do telefone para o WhatsApp
-        const cleanVal = type === "whatsapp" ? val.replace(/\D/g, "") : val.replace(/^@/, "");
+        const cleanVal =
+            type === "whatsapp"
+                ? val.replace(/\D/g, "")
+                : type === "instagram" || type === "facebook"
+                    ? val.replace(/^@/, "").replace(/\s+/g, "")
+                    : val;
+
         setVariablePart(cleanVal);
 
         const selectedType = LINK_TYPES.find((t) => t.id === type);
