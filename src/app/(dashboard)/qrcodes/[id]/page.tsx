@@ -14,6 +14,7 @@ type QrItem = {
     targetUrl?: string;
     active: boolean;
     scans: number;
+    printedLayout?: string; // Novo campo
 };
 
 function EditQrForm() {
@@ -143,6 +144,7 @@ function EditQrForm() {
                     code={item.code}
                     companyName={form.companyName}
                     phone={form.phone}
+                    printedLayout={item.printedLayout} // Nova prop
                 />
                 <div className="flex gap-2 mt-4">
                     <button onClick={downloadCardPng} className="flex-1 bg-zinc-800 hover:bg-zinc-700 py-2 rounded text-sm">
@@ -153,7 +155,7 @@ function EditQrForm() {
                     </button>
                 </div>
                 <p className="text-xs text-zinc-500 mt-4 text-center break-all">
-                    Aponta para: <code>/r/{item.code}</code>
+                    Aponte para: <code>/r/{item.code}</code>
                 </p>
             </div>
         </div>

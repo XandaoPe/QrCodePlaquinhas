@@ -9,10 +9,11 @@ type Props = {
     phone?: string;
     compact?: boolean;
     a6?: boolean;
+    printedLayout?: string; // Novo campo
 };
 
 const QrCard = forwardRef<HTMLDivElement, Props>(function QrCard(
-    { id, code, companyName, phone, compact, a6 },
+    { id, code, companyName, phone, compact, a6, printedLayout },
     ref
 ) {
     return (
@@ -49,7 +50,7 @@ const QrCard = forwardRef<HTMLDivElement, Props>(function QrCard(
                 <p className="text-xs text-gray-500 mt-1">Aponte a câmera do celular</p>
             )}
 
-            {/* Espaço reservado para o vínculo (Empresa e Telefone) */}
+            {/* Espaço reservado para o vínculo (Empresa, Plaquinha e Telefone) */}
             <div className={`flex flex-col items-center ${a6 ? "mt-3" : compact ? "mt-1" : "mt-4"}`}>
                 {companyName && (
                     <p className={`font-bold ${a6 ? "text-lg" : compact ? "text-xs" : "text-lg"}`}>
@@ -57,8 +58,18 @@ const QrCard = forwardRef<HTMLDivElement, Props>(function QrCard(
                     </p>
                 )}
 
+                {/* Tag da plaquinha destinada */}
+                {printedLayout && (
+                    <span
+                        className={`inline-block bg-zinc-100 text-zinc-700 border border-zinc-300 rounded-full font-semibold capitalize ${a6 ? "text-xs px-2 py-0.5 mt-1" : compact ? "text-[9px] px-1.5 mt-0.5" : "text-xs px-2.5 py-0.5 mt-1"
+                            }`}
+                    >
+                        Placa: {printedLayout}
+                    </span>
+                )}
+
                 {phone && (
-                    <p className={`text-gray-600 ${a6 ? "text-sm" : compact ? "text-[10px]" : "text-sm"}`}>
+                    <p className={`text-gray-600 ${a6 ? "text-sm" : compact ? "text-[10px]" : "text-sm mt-1"}`}>
                         {phone}
                     </p>
                 )}
