@@ -14,7 +14,6 @@ type QrItem = {
     targetUrl?: string;
 };
 
-// 1. Componente interno que usa o hook
 function PrintContent() {
     const params = useSearchParams();
     const ids = (params.get("ids") || "").split(",").filter(Boolean);
@@ -44,7 +43,7 @@ function PrintContent() {
                         <ArrowLeft size={20} />
                     </Link>
                     <span className="text-sm">
-                        {loading ? "Carregando..." : `${items.length} QR(s) selecionado(s)`}
+                        {loading ? "Carregando..." : `${items.length} QR(s) selecionado(s) • Formato A6 (105x148mm)`}
                     </span>
                 </div>
                 <button onClick={() => window.print()} disabled={loading || items.length === 0} className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white px-4 py-2 rounded-lg flex items-center gap-2 text-sm">
@@ -55,35 +54,58 @@ function PrintContent() {
             <div className="qr-grid p-4">
                 {items.map((it) => (
                     <div key={it._id} className="qr-cell">
-                        <QrCard id={it._id} code={it.code} companyName={it.companyName} phone={it.phone} compact />
+                        <QrCard id={it._id} code={it.code} companyName={it.companyName} phone={it.phone} a6 />
                     </div>
                 ))}
             </div>
 
             <style jsx global>{`
                 @media print {
-                    @page { size: A4 portrait; margin: 10mm; }
+                    @page { size: A4 portrait; margin: 0; }
                     body { background: #fff !important; }
                     aside, header, nav { display: none !important; }
                     main { padding: 0 !important; margin: 0 !important; overflow: visible !important; }
                     .qr-grid {
                         display: grid !important;
-                        grid-template-columns: repeat(3, 1fr) !important;
-                        gap: 6mm !important;
+                        grid-template-columns: repeat(2, 105mm) !important;
+                        grid-template-rows: repeat(2, 148mm) !important;
+                        gap: 0 !important;
                         padding: 0 !important;
+                        margin: 0 !important;
                     }
-                    .qr-cell { break-inside: avoid; page-break-inside: avoid; }
-                    .qr-card { border: 1px dashed #999 !important; box-shadow: none !important; }
+                    .qr-cell {
+                        break-inside: avoid;
+                        page-break-inside: avoid;
+                        width: 105mm;
+                        height: 148mm;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                    }
+                    .qr-card {
+                        width: 105mm !important;
+                        height: 148mm !important;
+                        border: 1px dashed #999 !important;
+                        box-shadow: none !important;
+                        page-break-inside: avoid;
+                        break-inside: avoid;
+                        border-radius: 0 !important;
+                    }
                 }
                 @media screen {
-                    .qr-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; max-width: 1200px; margin: 0 auto; }
+                    .qr-grid {
+                        display: grid;
+                        grid-template-columns: repeat(2, 1fr);
+                        gap: 16px;
+                        max-width: 800px;
+                        margin: 0 auto;
+                    }
                 }
             `}</style>
         </div>
     );
 }
 
-// 2. Componente exportado que envolve o conteúdo
 export default function PrintPage() {
     return (
         <Suspense fallback={<div className="p-8 text-zinc-400">Carregando impressão...</div>}>

@@ -11,7 +11,6 @@ export default function PixGenerator() {
     const [phone, setPhone] = useState("");
     const [loading, setLoading] = useState(false);
 
-    // Estados do Scanner
     const [isScanning, setIsScanning] = useState(false);
     const scannerRef = useRef<any>(null);
     const printRef = useRef<HTMLDivElement>(null);
@@ -27,7 +26,6 @@ export default function PixGenerator() {
     const startScanner = async () => {
         try {
             const { Html5Qrcode } = await import("html5-qrcode");
-
             const element = document.getElementById("pix-reader");
             if (!element) return;
 
@@ -71,18 +69,10 @@ export default function PixGenerator() {
         if (!printRef.current || !pixCode) return;
         setLoading(true);
         try {
-            const dataUrl = await toPng(printRef.current, { pixelRatio: 3 });
-            const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
-            const pageW = pdf.internal.pageSize.getWidth();
-            const pageH = pdf.internal.pageSize.getHeight();
-            const img = new Image();
-            img.src = dataUrl;
-            await new Promise((r) => (img.onload = r));
-            const ratio = img.height / img.width;
-            const w = 150;
-            const h = w * ratio;
-            pdf.addImage(dataUrl, "PNG", (pageW - w) / 2, (pageH - h) / 2, w, h);
-            pdf.save(`pix-${phone || "cliente"}.pdf`);
+            const dataUrl = await toPng(printRef.current, { pixelRatio: 4 });
+            const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: [105, 148] });
+            pdf.addImage(dataUrl, "PNG", 0, 0, 105, 148);
+            pdf.save(`pix-a6-${phone || "cliente"}.pdf`);
         } catch (error) {
             console.error("Erro ao gerar PDF", error);
         } finally {
@@ -95,10 +85,9 @@ export default function PixGenerator() {
         setLoading(true);
 
         try {
-            const dataUrl = await toPng(printRef.current, { pixelRatio: 3 });
+            const dataUrl = await toPng(printRef.current, { pixelRatio: 4 });
             const blob = await (await fetch(dataUrl)).blob();
-            const file = new File([blob], `pix-${phone || "cliente"}.png`, { type: "image/png" });
-
+            const file = new File([blob], `pix-a6-${phone || "cliente"}.png`, { type: "image/png" });
             const textMessage = "Olá! Segue o QR Code para pagamento via Pix.";
 
             if (navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -110,9 +99,8 @@ export default function PixGenerator() {
             } else {
                 const a = document.createElement("a");
                 a.href = dataUrl;
-                a.download = `pix-${phone || "cliente"}.png`;
+                a.download = `pix-a6-${phone || "cliente"}.png`;
                 a.click();
-
                 const cleanPhone = phone.replace(/\D/g, "");
                 const url = cleanPhone
                     ? `https://wa.me/55${cleanPhone}?text=${encodeURIComponent(textMessage + " (Anexe a imagem que foi baixada)")}`
@@ -130,7 +118,7 @@ export default function PixGenerator() {
         <>
             <div className="flex flex-col md:flex-row gap-8 max-w-5xl mx-auto p-6">
                 <div className="flex-1 bg-[#121214] border border-zinc-800 rounded-2xl p-6 space-y-4">
-                    <h2 className="text-xl font-bold text-white mb-4">Gerador de Cartão Pix Duplo</h2>
+                    <h2 className="text-xl font-bold text-white mb-4">Gerador de Cartão Pix (A6)</h2>
 
                     <div>
                         <label className="block text-sm mb-1 text-zinc-300">Código Pix (Copia e Cola)</label>
@@ -181,39 +169,32 @@ export default function PixGenerator() {
                             className="w-full bg-zinc-800 hover:bg-zinc-700 text-white py-3 rounded-xl font-medium flex items-center justify-center gap-2 disabled:opacity-50 transition-colors"
                         >
                             {loading ? <Loader2 className="animate-spin" size={18} /> : <Download size={18} />}
-                            Baixar PDF (A4)
+                            Baixar PDF (A6 - 105x148mm)
                         </button>
                     </div>
                 </div>
 
-                {/* Área de Prévia */}
+                {/* Área de Prévia - Proporção A6 (105x148) */}
                 <div className="flex-1 flex justify-center">
                     <div
                         ref={printRef}
-                        className="relative w-[450px] aspect-square bg-white rounded-xl overflow-hidden shadow-2xl"
+                        className="relative w-[400px] aspect-[105/148] bg-white rounded-xl overflow-hidden shadow-2xl"
                     >
                         {/* Imagem de Fundo */}
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                             src="/pix-bg.png"
-                            alt="Fundo Pix"
-                            className="absolute inset-0 w-full h-full object-fill"
+                            alt="Fundo Pix A6"
+                            className="absolute inset-0 w-full h-full object-cover"
                         />
 
-                        {/* QRs Lado a Lado, posicionados no rodapé */}
+                        {/* 1 QR Code Grande e Centralizado na área branca */}
                         {pixCode && (
-                            <div className="absolute bottom-[2%] left-0 right-0 flex justify-between px-[5%]">
-                                <div className="bg-white p-1.5 rounded-lg shadow-sm">
+                            <div className="absolute bottom-[5%] left-0 right-0 flex justify-center">
+                                <div className="bg-white p-3 rounded-xl shadow-md">
                                     <QRCodeCanvas
                                         value={pixCode}
-                                        size={130}
-                                        level="M"
-                                    />
-                                </div>
-                                <div className="bg-white p-1.5 rounded-lg shadow-sm">
-                                    <QRCodeCanvas
-                                        value={pixCode}
-                                        size={130}
+                                        size={200}
                                         level="M"
                                     />
                                 </div>
