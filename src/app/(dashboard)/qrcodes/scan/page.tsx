@@ -13,41 +13,77 @@ export default function ScanQrPage() {
     const scannerRef = useRef<any>(null);
     const isMountedRef = useRef(true);
     const hasScannedRef = useRef(false);
+    const isLeavingRef = useRef(false);
 
-    // Função segura para parar e limpar o scanner sem lançar exceção
-    const safeStopScanner = async () => {
+    // Função segura para parar a câmera e liberar o hardware
+    const stopCameraCompletely = async () => {
         const scanner = scannerRef.current;
         scannerRef.current = null;
 
-        if (!scanner) return;
-
-        try {
-            // Só tenta parar se estiver de fato escaneando
-            if (typeof scanner.isScanning === "boolean" && scanner.isScanning) {
-                await scanner.stop();
+        if (scanner) {
+            try {
+                if (typeof scanner.isScanning === "boolean" && scanner.isScanning) {
+                    await scanner.stop();
+                }
+            } catch (e) {
+                // Ignora se a câmera já estiver parada
             }
-        } catch (e) {
-            // Ignora erros de câmera já encerrada pelo sistema
+            try {
+                if (typeof scanner.clear === "function") {
+                    scanner.clear();
+                }
+            } catch (e) {
+                // Ignora erro de DOM
+            }
         }
 
+        // Garante que qualquer stream de vídeo residual seja encerrado
         try {
-            if (typeof scanner.clear === "function") {
-                scanner.clear();
-            }
+            const videoElements = document.querySelectorAll("video");
+            videoElements.forEach((video) => {
+                const stream = video.srcObject as MediaStream | null;
+                if (stream) {
+                    stream.getTracks().forEach((track) => track.stop());
+                }
+            });
         } catch (e) {
-            // Ignora erros de DOM já desmontado
+            // Ignora
         }
+    };
+
+    const goToDashboard = async () => {
+        if (isLeavingRef.current) return;
+        isLeavingRef.current = true;
+        await stopCameraCompletely();
+        router.replace("/dashboard");
     };
 
     useEffect(() => {
         isMountedRef.current = true;
+        isLeavingRef.current = false;
+
+        // Intercepta o botão "Voltar" nativo do celular (Android)
+        // Coloca uma entrada extra no histórico para capturar o popstate
+        window.history.pushState({ scanPage: true }, "");
+        const handlePopState = () => {
+            goToDashboard();
+        };
+        window.addEventListener("popstate", handlePopState);
+
+        // Se o navegador restaurar a página do bfcache (cache de navegação do celular),
+        // redireciona imediatamente para o dashboard em vez de tentar reabrir a câmera
+        const handlePageShow = (event: PageTransitionEvent) => {
+            if (event.persisted) {
+                goToDashboard();
+            }
+        };
+        window.addEventListener("pageshow", handlePageShow);
 
         const startScanner = async () => {
             try {
                 const { Html5Qrcode } = await import("html5-qrcode");
 
-                // Se o componente desmontou antes da importação terminar, aborta
-                if (!isMountedRef.current) return;
+                if (!isMountedRef.current || isLeavingRef.current) return;
 
                 const element = document.getElementById("reader");
                 if (!element) return;
@@ -59,11 +95,10 @@ export default function ScanQrPage() {
                     { facingMode: "environment" },
                     { fps: 10, qrbox: { width: 250, height: 250 } },
                     async (decodedText) => {
-                        // Evita processar o mesmo scan duas vezes
-                        if (hasScannedRef.current) return;
+                        if (hasScannedRef.current || isLeavingRef.current) return;
                         hasScannedRef.current = true;
 
-                        await safeStopScanner();
+                        await stopCameraCompletely();
                         if (!isMountedRef.current) return;
 
                         setIsScanning(false);
@@ -84,7 +119,7 @@ export default function ScanQrPage() {
                             const foundItem = items.find((i: any) => i.code === code);
 
                             if (foundItem) {
-                                router.push(`/qrcodes/${foundItem._id}`);
+                                router.replace(`/qrcodes/${foundItem._id}`);
                             } else {
                                 hasScannedRef.current = false;
                                 setError(`QR Code "${code}" não encontrado no sistema.`);
@@ -97,54 +132,39 @@ export default function ScanQrPage() {
                         }
                     },
                     () => {
-                        // Erros normais de leitura contínua são ignorados
+                        // Erros de leitura contínua ignorados
                     }
                 );
             } catch (err) {
-                if (!isMountedRef.current) return;
+                if (!isMountedRef.current || isLeavingRef.current) return;
                 setError("Não foi possível acessar a câmera. Verifique as permissões do navegador.");
                 setIsScanning(false);
             }
         };
 
-        // Pequeno delay para garantir que a div#reader está no DOM
         const timer = setTimeout(() => {
             startScanner();
         }, 250);
 
-        // Cleanup ao sair da página (ex: botão voltar nativo do celular)
         return () => {
             isMountedRef.current = false;
             clearTimeout(timer);
-            safeStopScanner();
+            window.removeEventListener("popstate", handlePopState);
+            window.removeEventListener("pageshow", handlePageShow);
+            stopCameraCompletely();
         };
     }, [router]);
-
-    // Também intercepta a navegação para garantir que a câmera pare antes de sair
-    useEffect(() => {
-        const handleBeforeUnload = () => {
-            safeStopScanner();
-        };
-        window.addEventListener("pagehide", handleBeforeUnload);
-        window.addEventListener("beforeunload", handleBeforeUnload);
-
-        return () => {
-            window.removeEventListener("pagehide", handleBeforeUnload);
-            window.removeEventListener("beforeunload", handleBeforeUnload);
-        };
-    }, []);
 
     return (
         <div className="min-h-screen bg-[#09090b] text-zinc-100 flex flex-col">
             <header className="border-b border-zinc-800/60 bg-[#121214]/80 backdrop-blur-md sticky top-0 z-10">
                 <div className="max-w-3xl mx-auto px-6 h-16 flex items-center gap-4">
-                    <Link
-                        href="/dashboard"
-                        onClick={() => { safeStopScanner(); }}
+                    <button
+                        onClick={goToDashboard}
                         className="p-2 hover:bg-zinc-800 rounded-lg transition-colors text-zinc-400 hover:text-white"
                     >
                         <ArrowLeft size={20} />
-                    </Link>
+                    </button>
                     <h1 className="text-lg font-semibold tracking-tight flex items-center gap-2">
                         <Camera size={20} className="text-indigo-500" />
                         Ler QR Code
