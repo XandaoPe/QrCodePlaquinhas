@@ -23,7 +23,9 @@ export default function QrListPage() {
     const [loading, setLoading] = useState(true);
     const [actionLoading, setActionLoading] = useState<string | null>(null);
     const [selected, setSelected] = useState<Set<string>>(new Set());
-    const [filter, setFilter] = useState<FilterType>("unprinted"); // Default: Não impressas
+
+    // Default alterado para "all" (Todas)
+    const [filter, setFilter] = useState<FilterType>("all");
 
     async function load() {
         setLoading(true);
@@ -90,7 +92,7 @@ export default function QrListPage() {
                         <h1 className="text-2xl font-bold tracking-tight text-white mb-1">Meus QR Codes</h1>
                         <p className="text-sm text-zinc-400">Gerencie os códigos gerados e seus destinos.</p>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-wrap">
                         <Link href="/qrcodes/scan" className="bg-[#121214] border border-zinc-800 hover:bg-zinc-800 text-white px-4 py-2.5 rounded-lg text-sm font-medium flex items-center gap-2 transition-colors">
                             <Camera size={16} /> Escanear
                         </Link>
@@ -105,7 +107,7 @@ export default function QrListPage() {
 
                 {/* Filtros */}
                 <div className="flex items-center gap-2 mb-5 bg-[#121214] border border-zinc-800/60 rounded-xl px-4 py-2 w-fit">
-                    {(["unprinted", "printed", "all"] as FilterType[]).map((f) => (
+                    {(["all", "printed", "unprinted"] as FilterType[]).map((f) => (
                         <button
                             key={f}
                             onClick={() => setFilter(f)}

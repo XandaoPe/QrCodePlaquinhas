@@ -16,6 +16,8 @@ type QrItem = {
     printedLayout?: string;
 };
 
+type FilterType = "all" | "printed" | "unprinted";
+
 const LAYOUTS: { id: "google" | "instagram" | "facebook" | "whatsapp"; label: string }[] = [
     { id: "google", label: "Google (Avaliações)" },
     { id: "instagram", label: "Instagram" },
@@ -29,6 +31,10 @@ export default function ExportPage() {
     const [layout, setLayout] = useState<"google" | "instagram" | "facebook" | "whatsapp">("whatsapp");
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
     const [exporting, setExporting] = useState(false);
+
+    // Novo filtro: default é "unprinted" (livres / não impressas)
+    const [filter, setFilter] = useState<FilterType>("unprinted");
+
     const sheetRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -59,6 +65,13 @@ export default function ExportPage() {
         .filter(Boolean)
         .map((i) => ({ _id: i!._id, code: i!.code }));
 
+    // Filtra a lista de acordo com a aba selecionada
+    const filteredItems = items.filter((it) => {
+        if (filter === "all") return true;
+        if (filter === "printed") return !!it.printedLayout;
+        return !it.printedLayout;
+    });
+
     async function markAsPrinted() {
         try {
             await fetch("/api/qrcodes/mark-printed", {
@@ -66,7 +79,6 @@ export default function ExportPage() {
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ ids: selectedIds, layout }),
             });
-            // Atualiza a lista local para refletir a mudança
             setItems((prev) =>
                 prev.map((it) =>
                     selectedIds.includes(it._id) ? { ...it, printedLayout: layout } : it
@@ -85,8 +97,6 @@ export default function ExportPage() {
             const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
             pdf.addImage(dataUrl, "PNG", 0, 0, 210, 297);
             pdf.save(`lote-${layout}.pdf`);
-
-            // Marca como impresso após gerar o PDF
             await markAsPrinted();
         } catch (e) {
             console.error("Erro ao gerar PDF:", e);
@@ -104,8 +114,6 @@ export default function ExportPage() {
             a.href = dataUrl;
             a.download = `lote-${layout}.png`;
             a.click();
-
-            // Marca como impresso após gerar o PNG
             await markAsPrinted();
         } catch (e) {
             console.error("Erro ao gerar PNG:", e);
@@ -143,6 +151,23 @@ export default function ExportPage() {
                             </select>
                         </div>
 
+                        {/* Filtro de QRs */}
+                        <div className="flex items-center gap-2 bg-[#121214] border border-zinc-800 rounded-xl px-3 py-2 w-fit">
+                            {(["unprinted", "printed", "all"] as FilterType[]).map((f) => (
+                                <button
+                                    key={f}
+                                    type="button"
+                                    onClick={() => setFilter(f)}
+                                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${filter === f
+                                            ? "bg-indigo-600 text-white"
+                                            : "text-zinc-400 hover:bg-zinc-800 hover:text-white"
+                                        }`}
+                                >
+                                    {f === "all" ? "Todas" : f === "printed" ? "Impressas" : "Não impressas"}
+                                </button>
+                            ))}
+                        </div>
+
                         <div className="bg-[#121214] border border-zinc-800 rounded-2xl p-5">
                             <div className="flex items-center justify-between mb-3">
                                 <span className="text-sm font-medium text-zinc-300 flex items-center gap-2">
@@ -161,11 +186,11 @@ export default function ExportPage() {
 
                             {loading ? (
                                 <p className="text-sm text-zinc-500">Carregando QRs...</p>
-                            ) : items.length === 0 ? (
-                                <p className="text-sm text-zinc-500">Nenhum QR cadastrado.</p>
+                            ) : filteredItems.length === 0 ? (
+                                <p className="text-sm text-zinc-500">Nenhum QR encontrado neste filtro.</p>
                             ) : (
                                 <div className="max-h-[360px] overflow-y-auto space-y-1.5 pr-1">
-                                    {items.map((it) => {
+                                    {filteredItems.map((it) => {
                                         const isSelected = selectedIds.includes(it._id);
                                         return (
                                             <button
@@ -180,7 +205,7 @@ export default function ExportPage() {
                                                 <div className="flex items-center gap-2">
                                                     <span className="font-mono font-semibold">{it.code}</span>
                                                     {it.printedLayout && (
-                                                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400 border border-zinc-700">
+                                                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400 border border-zinc-700 capitalize">
                                                             {it.printedLayout}
                                                         </span>
                                                     )}
