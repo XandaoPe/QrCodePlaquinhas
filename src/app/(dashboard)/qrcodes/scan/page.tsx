@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { ArrowLeft, Camera, QrCode, Loader2 } from "lucide-react";
 
 export default function ScanQrPage() {
@@ -13,9 +12,7 @@ export default function ScanQrPage() {
     const scannerRef = useRef<any>(null);
     const isMountedRef = useRef(true);
     const hasScannedRef = useRef(false);
-    const isLeavingRef = useRef(false);
 
-    // Função segura para parar a câmera e liberar o hardware
     const stopCameraCompletely = async () => {
         const scanner = scannerRef.current;
         scannerRef.current = null;
@@ -25,65 +22,70 @@ export default function ScanQrPage() {
                 if (typeof scanner.isScanning === "boolean" && scanner.isScanning) {
                     await scanner.stop();
                 }
-            } catch (e) {
-                // Ignora se a câmera já estiver parada
-            }
+            } catch { /* ignore */ }
             try {
                 if (typeof scanner.clear === "function") {
                     scanner.clear();
                 }
-            } catch (e) {
-                // Ignora erro de DOM
-            }
+            } catch { /* ignore */ }
         }
 
-        // Garante que qualquer stream de vídeo residual seja encerrado
         try {
-            const videoElements = document.querySelectorAll("video");
-            videoElements.forEach((video) => {
+            document.querySelectorAll("video").forEach((video) => {
                 const stream = video.srcObject as MediaStream | null;
                 if (stream) {
                     stream.getTracks().forEach((track) => track.stop());
                 }
             });
-        } catch (e) {
-            // Ignora
-        }
+        } catch { /* ignore */ }
     };
 
-    const goToDashboard = async () => {
-        if (isLeavingRef.current) return;
-        isLeavingRef.current = true;
+    const resetStateAndGoDashboard = async () => {
+        // Reseta os estados imediatamente para não exibir "Buscando no banco..." 
+        setLoading(false);
+        setIsScanning(false);
+        setError("");
+        hasScannedRef.current = false;
+
         await stopCameraCompletely();
         router.replace("/dashboard");
     };
 
     useEffect(() => {
         isMountedRef.current = true;
-        isLeavingRef.current = false;
 
-        // Intercepta o botão "Voltar" nativo do celular (Android)
-        // Coloca uma entrada extra no histórico para capturar o popstate
+        // 1. Intercepta botão Voltar do Android
         window.history.pushState({ scanPage: true }, "");
         const handlePopState = () => {
-            goToDashboard();
+            resetStateAndGoDashboard();
         };
         window.addEventListener("popstate", handlePopState);
 
-        // Se o navegador restaurar a página do bfcache (cache de navegação do celular),
-        // redireciona imediatamente para o dashboard em vez de tentar reabrir a câmera
+        // 2. Corrige restauração do bfcache (botão voltar nativo do celular)
         const handlePageShow = (event: PageTransitionEvent) => {
             if (event.persisted) {
-                goToDashboard();
+                // Destrói o estado congelado e força ida ao dashboard
+                window.location.replace("/dashboard");
             }
         };
         window.addEventListener("pageshow", handlePageShow);
+
+        // 3. Também trata visibilitychange se a aba voltar do background
+        const handleVisibility = () => {
+            if (document.visibilityState === "visible") {
+                // Se não estiver mais no estado inicial de escaneamento, redireciona
+                if (loading || !isScanning) {
+                    window.location.replace("/dashboard");
+                }
+            }
+        };
+        document.addEventListener("visibilitychange", handleVisibility);
 
         const startScanner = async () => {
             try {
                 const { Html5Qrcode } = await import("html5-qrcode");
 
-                if (!isMountedRef.current || isLeavingRef.current) return;
+                if (!isMountedRef.current) return;
 
                 const element = document.getElementById("reader");
                 if (!element) return;
@@ -95,7 +97,7 @@ export default function ScanQrPage() {
                     { facingMode: "environment" },
                     { fps: 10, qrbox: { width: 250, height: 250 } },
                     async (decodedText) => {
-                        if (hasScannedRef.current || isLeavingRef.current) return;
+                        if (hasScannedRef.current) return;
                         hasScannedRef.current = true;
 
                         await stopCameraCompletely();
@@ -131,12 +133,10 @@ export default function ScanQrPage() {
                             setLoading(false);
                         }
                     },
-                    () => {
-                        // Erros de leitura contínua ignorados
-                    }
+                    () => { }
                 );
-            } catch (err) {
-                if (!isMountedRef.current || isLeavingRef.current) return;
+            } catch {
+                if (!isMountedRef.current) return;
                 setError("Não foi possível acessar a câmera. Verifique as permissões do navegador.");
                 setIsScanning(false);
             }
@@ -151,16 +151,17 @@ export default function ScanQrPage() {
             clearTimeout(timer);
             window.removeEventListener("popstate", handlePopState);
             window.removeEventListener("pageshow", handlePageShow);
+            document.removeEventListener("visibilitychange", handleVisibility);
             stopCameraCompletely();
         };
-    }, [router]);
+    }, [router, loading, isScanning]);
 
     return (
         <div className="min-h-screen bg-[#09090b] text-zinc-100 flex flex-col">
             <header className="border-b border-zinc-800/60 bg-[#121214]/80 backdrop-blur-md sticky top-0 z-10">
                 <div className="max-w-3xl mx-auto px-6 h-16 flex items-center gap-4">
                     <button
-                        onClick={goToDashboard}
+                        onClick={resetStateAndGoDashboard}
                         className="p-2 hover:bg-zinc-800 rounded-lg transition-colors text-zinc-400 hover:text-white"
                     >
                         <ArrowLeft size={20} />
