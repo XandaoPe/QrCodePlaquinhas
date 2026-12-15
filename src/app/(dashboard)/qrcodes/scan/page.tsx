@@ -13,6 +13,7 @@ export default function ScanQrPage() {
     const isMountedRef = useRef(true);
     const hasScannedRef = useRef(false);
 
+    // Função que encerra a câmera de forma agressiva (libera o hardware de verdade)
     const stopCameraCompletely = async () => {
         const scanner = scannerRef.current;
         scannerRef.current = null;
@@ -30,61 +31,68 @@ export default function ScanQrPage() {
             } catch { /* ignore */ }
         }
 
+        // Mata qualquer track de vídeo residual (garante que a luz da câmera apague)
         try {
             document.querySelectorAll("video").forEach((video) => {
                 const stream = video.srcObject as MediaStream | null;
                 if (stream) {
                     stream.getTracks().forEach((track) => track.stop());
                 }
+                video.srcObject = null;
             });
         } catch { /* ignore */ }
     };
 
-    const resetStateAndGoDashboard = async () => {
-        // Reseta os estados imediatamente para não exibir "Buscando no banco..." 
+    const goToDashboard = async () => {
         setLoading(false);
         setIsScanning(false);
         setError("");
         hasScannedRef.current = false;
-
         await stopCameraCompletely();
         router.replace("/dashboard");
     };
 
     useEffect(() => {
         isMountedRef.current = true;
+        hasScannedRef.current = false;
 
-        // 1. Intercepta botão Voltar do Android
+        // 1. Intercepta botão Voltar nativo do Android
         window.history.pushState({ scanPage: true }, "");
         const handlePopState = () => {
-            resetStateAndGoDashboard();
+            goToDashboard();
         };
         window.addEventListener("popstate", handlePopState);
 
-        // 2. Corrige restauração do bfcache (botão voltar nativo do celular)
+        // 2. Detecta saída da página (botão voltar, fechar aba, navegação)
+        const handlePageHide = () => {
+            stopCameraCompletely();
+        };
+        window.addEventListener("pagehide", handlePageHide);
+
+        // 3. Se a página for restaurada do bfcache, NÃO reabre a câmera: vai para o dashboard
         const handlePageShow = (event: PageTransitionEvent) => {
             if (event.persisted) {
-                // Destrói o estado congelado e força ida ao dashboard
                 window.location.replace("/dashboard");
             }
         };
         window.addEventListener("pageshow", handlePageShow);
 
-        // 3. Também trata visibilitychange se a aba voltar do background
-        const handleVisibility = () => {
-            if (document.visibilityState === "visible") {
-                // Se não estiver mais no estado inicial de escaneamento, redireciona
-                if (loading || !isScanning) {
+        // 4. Se o app for para segundo plano / tela bloquear / trocar de app, desliga a câmera
+        const handleVisibilityChange = () => {
+            if (document.visibilityState === "hidden") {
+                stopCameraCompletely();
+            } else if (document.visibilityState === "visible") {
+                // Ao voltar para o app, se já não está escaneando, manda pro dashboard
+                if (!isScanning || loading) {
                     window.location.replace("/dashboard");
                 }
             }
         };
-        document.addEventListener("visibilitychange", handleVisibility);
+        document.addEventListener("visibilitychange", handleVisibilityChange);
 
         const startScanner = async () => {
             try {
                 const { Html5Qrcode } = await import("html5-qrcode");
-
                 if (!isMountedRef.current) return;
 
                 const element = document.getElementById("reader");
@@ -111,12 +119,10 @@ export default function ScanQrPage() {
                             const urlObj = new URL(decodedText);
                             const pathParts = urlObj.pathname.split("/");
                             const code = pathParts[pathParts.length - 1];
-
                             if (!code) throw new Error("QR Code inválido.");
 
                             const res = await fetch("/api/qrcodes");
                             if (!res.ok) throw new Error("Erro ao conectar com o servidor.");
-
                             const items = await res.json();
                             const foundItem = items.find((i: any) => i.code === code);
 
@@ -150,18 +156,19 @@ export default function ScanQrPage() {
             isMountedRef.current = false;
             clearTimeout(timer);
             window.removeEventListener("popstate", handlePopState);
+            window.removeEventListener("pagehide", handlePageHide);
             window.removeEventListener("pageshow", handlePageShow);
-            document.removeEventListener("visibilitychange", handleVisibility);
+            document.removeEventListener("visibilitychange", handleVisibilityChange);
             stopCameraCompletely();
         };
-    }, [router, loading, isScanning]);
+    }, [router, isScanning, loading]);
 
     return (
         <div className="min-h-screen bg-[#09090b] text-zinc-100 flex flex-col">
             <header className="border-b border-zinc-800/60 bg-[#121214]/80 backdrop-blur-md sticky top-0 z-10">
                 <div className="max-w-3xl mx-auto px-6 h-16 flex items-center gap-4">
                     <button
-                        onClick={resetStateAndGoDashboard}
+                        onClick={goToDashboard}
                         className="p-2 hover:bg-zinc-800 rounded-lg transition-colors text-zinc-400 hover:text-white"
                     >
                         <ArrowLeft size={20} />
@@ -181,7 +188,6 @@ export default function ScanQrPage() {
 
                     <div className="w-full aspect-square bg-black rounded-xl overflow-hidden relative border border-zinc-800 mb-6">
                         <div id="reader" className="w-full h-full"></div>
-
                         {(!isScanning || loading) && (
                             <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/80 z-10">
                                 {loading ? (
