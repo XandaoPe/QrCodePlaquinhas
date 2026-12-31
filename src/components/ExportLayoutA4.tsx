@@ -13,6 +13,9 @@ type Props = {
     items: QrExportItem[];
 };
 
+const CELL_W = "96mm";
+const CELL_H = "148mm";
+
 const ExportLayoutA4 = forwardRef<HTMLDivElement, Props>(function ExportLayoutA4(
     { layout, items },
     ref
@@ -28,8 +31,11 @@ const ExportLayoutA4 = forwardRef<HTMLDivElement, Props>(function ExportLayoutA4
                 width: "210mm",
                 height: "297mm",
                 display: "grid",
-                gridTemplateColumns: "repeat(2, 105mm)",
-                gridTemplateRows: "repeat(2, 148mm)",
+                gridTemplateColumns: `repeat(2, ${CELL_W})`,
+                gridTemplateRows: `repeat(2, ${CELL_H})`,
+                // Centraliza o grid de 192mm dentro dos 210mm (9mm de cada lado)
+                justifyContent: "center",
+                alignContent: "center",
                 padding: 0,
                 gap: 0,
                 margin: 0,
@@ -43,8 +49,8 @@ const ExportLayoutA4 = forwardRef<HTMLDivElement, Props>(function ExportLayoutA4
                     key={idx}
                     style={{
                         position: "relative",
-                        width: "105mm",
-                        height: "148mm",
+                        width: CELL_W,
+                        height: CELL_H,
                         overflow: "hidden",
                         backgroundColor: "#ffffff",
                         boxSizing: "border-box",
@@ -60,7 +66,10 @@ const ExportLayoutA4 = forwardRef<HTMLDivElement, Props>(function ExportLayoutA4
                             inset: 0,
                             width: "100%",
                             height: "100%",
-                            objectFit: "cover",
+                            // "fill" ocupa exatamente a célula 96x148mm.
+                            // Se a imagem estiver em 1134x1748px (9,6x14,8cm @300dpi),
+                            // não há distorção perceptível.
+                            objectFit: "fill",
                         }}
                     />
 

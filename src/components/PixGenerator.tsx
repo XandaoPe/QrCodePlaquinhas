@@ -70,8 +70,9 @@ export default function PixGenerator() {
         setLoading(true);
         try {
             const dataUrl = await toPng(printRef.current, { pixelRatio: 4 });
-            const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: [105, 148] });
-            pdf.addImage(dataUrl, "PNG", 0, 0, 105, 148);
+            // 9,6 x 14,8 cm
+            const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: [96, 148] });
+            pdf.addImage(dataUrl, "PNG", 0, 0, 96, 148);
             pdf.save(`pix-a6-${phone || "cliente"}.pdf`);
         } catch (error) {
             console.error("Erro ao gerar PDF", error);
@@ -118,7 +119,7 @@ export default function PixGenerator() {
         <>
             <div className="flex flex-col md:flex-row gap-8 max-w-5xl mx-auto p-6">
                 <div className="flex-1 bg-[#121214] border border-zinc-800 rounded-2xl p-6 space-y-4">
-                    <h2 className="text-xl font-bold text-white mb-4">Gerador de Cartão Pix (A6)</h2>
+                    <h2 className="text-xl font-bold text-white mb-4">Gerador de Cartão Pix (9,6 x 14,8 cm)</h2>
 
                     <div>
                         <label className="block text-sm mb-1 text-zinc-300">Código Pix (Copia e Cola)</label>
@@ -169,23 +170,24 @@ export default function PixGenerator() {
                             className="w-full bg-zinc-800 hover:bg-zinc-700 text-white py-3 rounded-xl font-medium flex items-center justify-center gap-2 disabled:opacity-50 transition-colors"
                         >
                             {loading ? <Loader2 className="animate-spin" size={18} /> : <Download size={18} />}
-                            Baixar PDF (A6 - 105x148mm)
+                            Baixar PDF (9,6 x 14,8 cm)
                         </button>
                     </div>
                 </div>
 
-                {/* Área de Prévia - Proporção A6 (105x148) */}
+                {/* Área de Prévia - Proporção 96x148mm (9,6 x 14,8 cm) */}
                 <div className="flex-1 flex justify-center">
                     <div
                         ref={printRef}
-                        className="relative w-[400px] aspect-[105/148] bg-white rounded-xl overflow-hidden shadow-2xl"
+                        className="relative w-[360px] aspect-[96/148] bg-white rounded-xl overflow-hidden shadow-2xl"
                     >
                         {/* Imagem de Fundo */}
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                             src="/pix-bg.png"
-                            alt="Fundo Pix A6"
-                            className="absolute inset-0 w-full h-full object-cover"
+                            alt="Fundo Pix 9,6x14,8cm"
+                            className="absolute inset-0 w-full h-full"
+                            style={{ objectFit: "fill" }}
                         />
 
                         {/* 1 QR Code Grande e Centralizado na área branca */}
@@ -194,7 +196,7 @@ export default function PixGenerator() {
                                 <div className="bg-white p-3 rounded-xl shadow-md">
                                     <QRCodeCanvas
                                         value={pixCode}
-                                        size={200}
+                                        size={190}
                                         level="M"
                                     />
                                 </div>
