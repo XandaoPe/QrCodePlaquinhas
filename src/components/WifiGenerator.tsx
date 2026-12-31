@@ -15,11 +15,18 @@ function escapeWifi(s: string) {
 function buildWifiString(ssid: string, password: string, security: Security, hidden: boolean) {
     const s = escapeWifi(ssid);
     const p = security === "nopass" ? "" : escapeWifi(password);
-    const h = hidden ? "true" : "false";
+
     if (security === "nopass") {
-        return `WIFI:T:nopass;S:${s};H:${h};;`;
+        // Rede aberta: sem P, sem H (se visível)
+        return hidden
+            ? `WIFI:T:nopass;S:${s};H:true;;`
+            : `WIFI:T:nopass;S:${s};;`;
     }
-    return `WIFI:T:${security};S:${s};P:${p};H:${h};;`;
+
+    // WPA / WEP: igual ao padrão Android — só inclui H:true se for oculta
+    return hidden
+        ? `WIFI:T:${security};S:${s};P:${p};H:true;;`
+        : `WIFI:T:${security};S:${s};P:${p};;`;
 }
 
 function parseWifiString(raw: string): {
@@ -308,19 +315,24 @@ export default function WifiGenerator() {
                             style={{ objectFit: "fill" }}
                         />
 
-                        {/* QR Code + informações abaixo */}
+                        {/* QR Code + informações abaixo, dentro da área branca */}
                         {wifiString && (
-                            <div className="absolute bottom-[4%] left-0 right-0 flex flex-col items-center px-4">
-                                <div className="bg-white p-4 rounded-xl shadow-md">
+                            <div className="absolute bottom-[3%] left-0 right-0 flex flex-col items-center px-4">
+                                <div
+                                    className="bg-white rounded-xl shadow-md"
+                                    style={{ padding: "16px" }}
+                                >
                                     <QRCodeCanvas
                                         value={wifiString}
-                                        size={210}
+                                        size={180}
                                         level="H"
+                                        bgColor="#ffffff"
+                                        fgColor="#000000"
                                     />
                                 </div>
 
                                 {/* Informações abaixo do QR Code */}
-                                <div className="w-full max-w-[280px] bg-white/95 rounded-lg px-3 py-2 mt-2 shadow-sm border border-gray-200 text-center">
+                                <div className="w-full max-w-[270px] bg-white/95 rounded-lg px-3 py-2 mt-1.5 shadow-sm border border-gray-200 text-center">
                                     <p className="text-[13px] font-bold text-black leading-tight break-words">
                                         {ssid}
                                     </p>
