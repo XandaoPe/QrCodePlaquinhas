@@ -1,12 +1,14 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import { QRCodeCanvas } from "qrcode.react";
 import { toPng } from "html-to-image";
 import jsPDF from "jspdf";
-import { Download, Send, Loader2, Camera, X, ScanLine, Wifi, Eye, EyeOff } from "lucide-react";
+import { Download, Send, Loader2, Camera, X, ScanLine, Wifi, Eye, EyeOff, AlertCircle } from "lucide-react";
 
 type Security = "WPA" | "WEP" | "nopass";
+
+const HISTORY_KEY = "wifi_ssid_history";
 
 function escapeWifi(s: string) {
     return s.replace(/([\\;,:"])/g, "\\$1");
@@ -74,6 +76,26 @@ function parseWifiString(raw: string): {
     };
 }
 
+function getHistory(): string[] {
+    if (typeof window === "undefined") return [];
+    try {
+        const raw = localStorage.getItem(HISTORY_KEY);
+        return raw ? JSON.parse(raw) : [];
+    } catch {
+        return [];
+    }
+}
+
+function saveToHistory(ssid: string) {
+    if (typeof window === "undefined" || !ssid.trim()) return;
+    try {
+        const hist = getHistory();
+        const without = hist.filter((s) => s.toLowerCase() !== ssid.toLowerCase());
+        const next = [ssid, ...without].slice(0, 20);
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
+    } catch { /* ignore */ }
+}
+
 export default function WifiGenerator() {
     const [ssid, setSsid] = useState("");
     const [password, setPassword] = useState("");
@@ -92,6 +114,15 @@ export default function WifiGenerator() {
         : "";
 
     const canGenerate = ssid.trim().length > 0 && (security === "nopass" || password.length > 0);
+
+    // Verificação de variações de caixa contra o histórico
+    const suggestion = useMemo(() => {
+        const q = ssid.trim().toLowerCase();
+        if (!q) return null;
+        const hist = getHistory();
+        const match = hist.find((h) => h.toLowerCase() === q && h !== ssid);
+        return match || null;
+    }, [ssid]);
 
     useEffect(() => {
         return () => {
@@ -120,6 +151,7 @@ export default function WifiGenerator() {
                         setPassword(parsed.password);
                         setSecurity(parsed.security);
                         setHidden(parsed.hidden);
+                        saveToHistory(parsed.ssid);
                         stopScanner();
                     } else {
                         alert("O QR lido não é um QR de Wi-Fi válido (deve começar com WIFI:).");
@@ -153,6 +185,7 @@ export default function WifiGenerator() {
     async function generatePdf() {
         if (!printRef.current || !wifiString) return;
         setLoading(true);
+        saveToHistory(ssid);
         try {
             const dataUrl = await toPng(printRef.current, { pixelRatio: 4 });
             const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: [96, 148] });
@@ -168,6 +201,7 @@ export default function WifiGenerator() {
     async function sharePngToWhatsApp() {
         if (!printRef.current || !wifiString) return;
         setLoading(true);
+        saveToHistory(ssid);
 
         try {
             const dataUrl = await toPng(printRef.current, { pixelRatio: 4 });
@@ -226,6 +260,24 @@ export default function WifiGenerator() {
                                 <Camera size={18} />
                             </button>
                         </div>
+
+                        {/* Sugestão de correção de caixa */}
+                        {suggestion && (
+                            <div className="mt-2 flex items-start gap-2 bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs p-2.5 rounded-lg">
+                                <AlertCircle size={14} className="shrink-0 mt-0.5" />
+                                <div className="flex-1">
+                                    Já usamos <strong>{suggestion}</strong> antes. Corrigir?
+                                    <button
+                                        type="button"
+                                        onClick={() => setSsid(suggestion)}
+                                        className="ml-2 underline font-semibold hover:text-amber-200"
+                                    >
+                                        Usar "{suggestion}"
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
                         <p className="text-xs text-zinc-500 mt-1">
                             Ou clique na câmera para ler o QR de compartilhamento do celular.
                         </p>
@@ -348,7 +400,6 @@ export default function WifiGenerator() {
                                         {ssid}
                                     </p>
 
-                                    {/* Senha + Segurança na mesma linha (quando senha exibida) */}
                                     {security !== "nopass" && showPasswordOnCard && password ? (
                                         <p className="text-[10px] text-gray-700 leading-tight mt-0.5 break-all">
                                             Senha: <span className="font-semibold">{password}</span>
