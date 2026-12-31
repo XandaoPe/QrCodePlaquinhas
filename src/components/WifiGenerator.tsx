@@ -328,14 +328,14 @@ export default function WifiGenerator() {
 
                         {/* QR Code + informações abaixo, dentro da área branca */}
                         {wifiString && (
-                            <div className="absolute bottom-[3%] left-0 right-0 flex flex-col items-center px-4">
+                            <div className="absolute bottom-[2%] left-0 right-0 flex flex-col items-center px-4">
                                 <div
                                     className="bg-white rounded-xl shadow-md"
-                                    style={{ padding: "16px" }}
+                                    style={{ padding: "14px" }}
                                 >
                                     <QRCodeCanvas
                                         value={wifiString}
-                                        size={180}
+                                        size={170}
                                         level="H"
                                         bgColor="#ffffff"
                                         fgColor="#000000"
@@ -343,23 +343,27 @@ export default function WifiGenerator() {
                                 </div>
 
                                 {/* Informações abaixo do QR Code */}
-                                <div className="w-full max-w-[270px] bg-white/95 rounded-lg px-3 py-2 mt-1.5 shadow-sm border border-gray-200 text-center">
-                                    <p className="text-[13px] font-bold text-black leading-tight break-words">
+                                <div className="w-full max-w-[250px] bg-white/95 rounded-lg px-2.5 py-1.5 mt-1 shadow-sm border border-gray-200 text-center">
+                                    <p className="text-[11px] font-bold text-black leading-tight break-words">
                                         {ssid}
                                     </p>
-                                    {security !== "nopass" && showPasswordOnCard && password && (
-                                        <p className="text-[12px] text-gray-700 leading-tight mt-0.5 break-all">
+
+                                    {/* Senha + Segurança na mesma linha (quando senha exibida) */}
+                                    {security !== "nopass" && showPasswordOnCard && password ? (
+                                        <p className="text-[10px] text-gray-700 leading-tight mt-0.5 break-all">
                                             Senha: <span className="font-semibold">{password}</span>
+                                            <span className="mx-1 text-gray-400">•</span>
+                                            Segurança: <span className="font-semibold">{security}</span>
                                         </p>
-                                    )}
-                                    {security === "nopass" && (
-                                        <p className="text-[12px] text-gray-700 leading-tight mt-0.5">
+                                    ) : security !== "nopass" ? (
+                                        <p className="text-[10px] text-gray-500 leading-tight mt-0.5">
+                                            Segurança: <span className="font-semibold">{security}</span>
+                                        </p>
+                                    ) : (
+                                        <p className="text-[10px] text-gray-700 leading-tight mt-0.5">
                                             Rede aberta (sem senha)
                                         </p>
                                     )}
-                                    <p className="text-[10px] text-gray-500 leading-tight mt-0.5">
-                                        Segurança: {security === "nopass" ? "Aberta" : security}
-                                    </p>
                                 </div>
                             </div>
                         )}
