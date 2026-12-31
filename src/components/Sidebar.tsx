@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LayoutDashboard, QrCode, Settings, LogOut, PlusCircle, Camera, Wallet, FileDown } from "lucide-react";
+import { LayoutDashboard, QrCode, Settings, LogOut, PlusCircle, Camera, Wallet, FileDown, Wifi } from "lucide-react";
 
 export default function Sidebar() {
     const pathname = usePathname();
@@ -18,6 +18,7 @@ export default function Sidebar() {
         { label: "Escanear", href: "/qrcodes/scan", icon: Camera },
         { label: "Meus QRs", href: "/qrcodes", icon: QrCode },
         { label: "Pix Zap", href: "/qrcodes/pix", icon: Wallet },
+        { label: "WiFi", href: "/qrcodes/wifi", icon: Wifi },
         { label: "Exportar A4", href: "/qrcodes/export", icon: FileDown },
         { label: "Novo", href: "/qrcodes/new", icon: PlusCircle },
         { label: "Config", href: "/qrcodes/settings", icon: Settings },
@@ -50,8 +51,8 @@ export default function Sidebar() {
                                 key={item.href}
                                 href={item.href}
                                 className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${active
-                                        ? "bg-indigo-500/10 text-indigo-400"
-                                        : "text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-200"
+                                    ? "bg-indigo-500/10 text-indigo-400"
+                                    : "text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-200"
                                     }`}
                             >
                                 <Icon size={18} />
