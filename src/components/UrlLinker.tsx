@@ -24,8 +24,8 @@ const LINK_TYPES = [
     {
         id: "instagram",
         label: "Instagram",
-        prefix: "https://www.instagram.com/",
-        placeholder: "Ex: @seu_perfil",
+        prefix: "",
+        placeholder: "Cole o link completo do Instagram (https://...)",
         activeClass: "bg-gradient-to-r from-purple-600 via-pink-600 to-orange-500 border-pink-500 text-white shadow-pink-600/20",
         icon: (
             <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current">
@@ -36,8 +36,8 @@ const LINK_TYPES = [
     {
         id: "facebook",
         label: "Facebook",
-        prefix: "https://www.facebook.com/",
-        placeholder: "Ex: @seu_perfil ou pagina",
+        prefix: "",
+        placeholder: "Cole o link completo do Facebook (https://...)",
         activeClass: "bg-blue-600 border-blue-500 text-white shadow-blue-600/20",
         icon: (
             <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current">
@@ -77,7 +77,7 @@ export default function UrlLinker({ value, onChange }: Props) {
     useEffect(() => {
         if (!value) return;
 
-        // 1. Tenta pelo prefixo (WhatsApp, Instagram, Facebook)
+        // 1. Tenta pelo prefixo (apenas WhatsApp ainda tem prefixo fixo)
         const byPrefix = LINK_TYPES.find((t) => t.prefix && value.startsWith(t.prefix));
         if (byPrefix) {
             setType(byPrefix.id);
@@ -85,7 +85,19 @@ export default function UrlLinker({ value, onChange }: Props) {
             return;
         }
 
-        // 2. Detecta link do Google (g.page, google.com, goo.gl/maps, maps.app.goo.gl)
+        // 2. Instagram / Facebook: agora o valor é o link completo
+        if (/instagram\.com/i.test(value)) {
+            setType("instagram");
+            setVariablePart(value);
+            return;
+        }
+        if (/facebook\.com|fb\.com/i.test(value)) {
+            setType("facebook");
+            setVariablePart(value);
+            return;
+        }
+
+        // 3. Detecta link do Google (g.page, google.com, goo.gl/maps, maps.app.goo.gl)
         const isGoogle = /(g\.page|google\.com|goo\.gl\/maps|maps\.app\.goo\.gl)/i.test(value);
         if (isGoogle) {
             setType("google");
@@ -93,7 +105,7 @@ export default function UrlLinker({ value, onChange }: Props) {
             return;
         }
 
-        // 3. Fallback para Outro
+        // 4. Fallback para Outro
         setType("outro");
         setVariablePart(value);
     }, []);
@@ -108,9 +120,7 @@ export default function UrlLinker({ value, onChange }: Props) {
         const cleanVal =
             type === "whatsapp"
                 ? val.replace(/\D/g, "")
-                : type === "instagram" || type === "facebook"
-                    ? val.replace(/^@/, "").replace(/\s+/g, "")
-                    : val;
+                : val;
 
         setVariablePart(cleanVal);
 
@@ -135,8 +145,8 @@ export default function UrlLinker({ value, onChange }: Props) {
                                 type="button"
                                 onClick={() => handleTypeChange(t.id)}
                                 className={`flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-sm font-medium border transition-all ${isSelected
-                                        ? `${t.activeClass} shadow-lg scale-[1.02]`
-                                        : "bg-[#09090b] border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200"
+                                    ? `${t.activeClass} shadow-lg scale-[1.02]`
+                                    : "bg-[#09090b] border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200"
                                     }`}
                             >
                                 {t.icon}
