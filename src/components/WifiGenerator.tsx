@@ -9,7 +9,6 @@ import { Download, Send, Loader2, Camera, X, ScanLine, Wifi, Eye, EyeOff } from 
 type Security = "WPA" | "WEP" | "nopass";
 
 function escapeWifi(s: string) {
-    // Escapa caracteres especiais do padrão WIFI:
     return s.replace(/([\\;,:"])/g, "\\$1");
 }
 
@@ -32,7 +31,6 @@ function parseWifiString(raw: string): {
     const text = raw.trim();
     if (!text.startsWith("WIFI:")) return null;
 
-    // Remove o prefixo e o ";;" final
     let body = text.slice(5);
     if (body.endsWith(";;")) body = body.slice(0, -2);
 
@@ -151,7 +149,6 @@ export default function WifiGenerator() {
         setLoading(true);
         try {
             const dataUrl = await toPng(printRef.current, { pixelRatio: 4 });
-            // 9,6 x 14,8 cm
             const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: [96, 148] });
             pdf.addImage(dataUrl, "PNG", 0, 0, 96, 148);
             pdf.save(`wifi-${ssid.replace(/\s+/g, "_") || "rede"}.pdf`);
@@ -183,10 +180,7 @@ export default function WifiGenerator() {
                 a.href = dataUrl;
                 a.download = `wifi-${ssid.replace(/\s+/g, "_") || "rede"}.png`;
                 a.click();
-                const cleanPhone = "";
-                const url = cleanPhone
-                    ? `https://wa.me/55${cleanPhone}?text=${encodeURIComponent(textMessage + " (Anexe a imagem que foi baixada)")}`
-                    : `https://wa.me/?text=${encodeURIComponent(textMessage + " (Anexe a imagem que foi baixada)")}`;
+                const url = `https://wa.me/?text=${encodeURIComponent(textMessage + " (Anexe a imagem que foi baixada)")}`;
                 window.open(url, "_blank");
             }
         } catch (error) {
@@ -314,15 +308,35 @@ export default function WifiGenerator() {
                             style={{ objectFit: "fill" }}
                         />
 
-                        {/* QR Code Grande e Centralizado na área branca */}
+                        {/* QR Code + informações abaixo */}
                         {wifiString && (
-                            <div className="absolute bottom-[5%] left-0 right-0 flex justify-center">
-                                <div className="bg-white p-3 rounded-xl shadow-md">
+                            <div className="absolute bottom-[4%] left-0 right-0 flex flex-col items-center px-4">
+                                <div className="bg-white p-4 rounded-xl shadow-md">
                                     <QRCodeCanvas
                                         value={wifiString}
-                                        size={190}
-                                        level="M"
+                                        size={210}
+                                        level="H"
                                     />
+                                </div>
+
+                                {/* Informações abaixo do QR Code */}
+                                <div className="w-full max-w-[280px] bg-white/95 rounded-lg px-3 py-2 mt-2 shadow-sm border border-gray-200 text-center">
+                                    <p className="text-[13px] font-bold text-black leading-tight break-words">
+                                        {ssid}
+                                    </p>
+                                    {security !== "nopass" && password && (
+                                        <p className="text-[12px] text-gray-700 leading-tight mt-0.5 break-all">
+                                            Senha: <span className="font-semibold">{password}</span>
+                                        </p>
+                                    )}
+                                    {security === "nopass" && (
+                                        <p className="text-[12px] text-gray-700 leading-tight mt-0.5">
+                                            Rede aberta (sem senha)
+                                        </p>
+                                    )}
+                                    <p className="text-[10px] text-gray-500 leading-tight mt-0.5">
+                                        Segurança: {security === "nopass" ? "Aberta" : security}
+                                    </p>
                                 </div>
                             </div>
                         )}
