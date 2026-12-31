@@ -17,13 +17,11 @@ function buildWifiString(ssid: string, password: string, security: Security, hid
     const p = security === "nopass" ? "" : escapeWifi(password);
 
     if (security === "nopass") {
-        // Rede aberta: sem P, sem H (se visível)
         return hidden
             ? `WIFI:T:nopass;S:${s};H:true;;`
             : `WIFI:T:nopass;S:${s};;`;
     }
 
-    // WPA / WEP: igual ao padrão Android — só inclui H:true se for oculta
     return hidden
         ? `WIFI:T:${security};S:${s};P:${p};H:true;;`
         : `WIFI:T:${security};S:${s};P:${p};;`;
@@ -82,6 +80,7 @@ export default function WifiGenerator() {
     const [security, setSecurity] = useState<Security>("WPA");
     const [hidden, setHidden] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
+    const [showPasswordOnCard, setShowPasswordOnCard] = useState(true);
     const [loading, setLoading] = useState(false);
 
     const [isScanning, setIsScanning] = useState(false);
@@ -279,6 +278,18 @@ export default function WifiGenerator() {
                         Rede oculta (não exibe o SSID)
                     </label>
 
+                    {/* Mostrar senha na plaquinha */}
+                    <label className="flex items-center gap-2 text-sm text-zinc-300 cursor-pointer select-none">
+                        <input
+                            type="checkbox"
+                            checked={showPasswordOnCard}
+                            onChange={(e) => setShowPasswordOnCard(e.target.checked)}
+                            disabled={security === "nopass"}
+                            className="w-4 h-4 accent-indigo-500 disabled:opacity-50"
+                        />
+                        Mostrar senha na plaquinha
+                    </label>
+
                     <div className="pt-4 flex flex-col gap-3">
                         <button
                             onClick={sharePngToWhatsApp}
@@ -336,7 +347,7 @@ export default function WifiGenerator() {
                                     <p className="text-[13px] font-bold text-black leading-tight break-words">
                                         {ssid}
                                     </p>
-                                    {security !== "nopass" && password && (
+                                    {security !== "nopass" && showPasswordOnCard && password && (
                                         <p className="text-[12px] text-gray-700 leading-tight mt-0.5 break-all">
                                             Senha: <span className="font-semibold">{password}</span>
                                         </p>
