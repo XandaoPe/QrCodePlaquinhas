@@ -4,11 +4,11 @@ import { useState, useRef, useEffect, useMemo } from "react";
 import { QRCodeCanvas } from "qrcode.react";
 import { toPng } from "html-to-image";
 import jsPDF from "jspdf";
-import { Download, Send, Loader2, Camera, X, ScanLine, Wifi, Eye, EyeOff, AlertCircle } from "lucide-react";
+import { Download, Send, Loader2, Camera, X, ScanLine, Wifi, Eye, EyeOff, CheckCircle2, AlertCircle } from "lucide-react";
 
 type Security = "WPA" | "WEP" | "nopass";
 
-const HISTORY_KEY = "wifi_ssid_history";
+const HISTORY_KEY = "wifi_ssid_history_v1";
 
 function escapeWifi(s: string) {
     return s.replace(/([\\;,:"])/g, "\\$1");
@@ -76,6 +76,7 @@ function parseWifiString(raw: string): {
     };
 }
 
+/* ---------- Histórico de SSIDs confirmados ---------- */
 function getHistory(): string[] {
     if (typeof window === "undefined") return [];
     try {
@@ -90,10 +91,37 @@ function saveToHistory(ssid: string) {
     if (typeof window === "undefined" || !ssid.trim()) return;
     try {
         const hist = getHistory();
-        const without = hist.filter((s) => s.toLowerCase() !== ssid.toLowerCase());
-        const next = [ssid, ...without].slice(0, 20);
+        // Remove qualquer variação anterior do mesmo texto (ignorando caixa)
+        const without = hist.filter(
+            (s) => s.toLowerCase() !== ssid.toLowerCase()
+        );
+        const next = [ssid, ...without].slice(0, 50);
         localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
     } catch { /* ignore */ }
+}
+
+/* ---------- Variações de caixa ---------- */
+function toUpper(s: string) { return s.toUpperCase(); }
+function toLower(s: string) { return s.toLowerCase(); }
+function toTitle(s: string) {
+    return s
+        .split(" ")
+        .map((w) => w ? w[0].toUpperCase() + w.slice(1).toLowerCase() : w)
+        .join(" ");
+}
+
+function variationsOf(ssid: string): { label: string; value: string }[] {
+    const seen = new Set<string>();
+    const out: { label: string; value: string }[] = [];
+    const push = (label: string, value: string) => {
+        if (!value || seen.has(value)) return;
+        seen.add(value);
+        out.push({ label, value });
+    };
+    push("Tudo MAIÚSCULO", toUpper(ssid));
+    push("Tudo minúsculo", toLower(ssid));
+    push("Primeira Maiúscula", toTitle(ssid));
+    return out;
 }
 
 export default function WifiGenerator() {
@@ -115,13 +143,20 @@ export default function WifiGenerator() {
 
     const canGenerate = ssid.trim().length > 0 && (security === "nopass" || password.length > 0);
 
-    // Verificação de variações de caixa contra o histórico
-    const suggestion = useMemo(() => {
+    /* ---------- Verificação contra histórico ---------- */
+    const historyMatch = useMemo(() => {
         const q = ssid.trim().toLowerCase();
         if (!q) return null;
         const hist = getHistory();
-        const match = hist.find((h) => h.toLowerCase() === q && h !== ssid);
-        return match || null;
+        return hist.find((h) => h.toLowerCase() === q) || null;
+    }, [ssid]);
+
+    const needsCorrection = historyMatch && historyMatch !== ssid;
+
+    /* ---------- Variações para sugestão manual ---------- */
+    const variations = useMemo(() => {
+        if (!ssid.trim()) return [];
+        return variationsOf(ssid).filter((v) => v.value !== ssid);
     }, [ssid]);
 
     useEffect(() => {
@@ -151,6 +186,7 @@ export default function WifiGenerator() {
                         setPassword(parsed.password);
                         setSecurity(parsed.security);
                         setHidden(parsed.hidden);
+                        // SSID lido do QR do celular é a fonte da verdade
                         saveToHistory(parsed.ssid);
                         stopScanner();
                     } else {
@@ -185,7 +221,6 @@ export default function WifiGenerator() {
     async function generatePdf() {
         if (!printRef.current || !wifiString) return;
         setLoading(true);
-        saveToHistory(ssid);
         try {
             const dataUrl = await toPng(printRef.current, { pixelRatio: 4 });
             const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: [96, 148] });
@@ -201,7 +236,6 @@ export default function WifiGenerator() {
     async function sharePngToWhatsApp() {
         if (!printRef.current || !wifiString) return;
         setLoading(true);
-        saveToHistory(ssid);
 
         try {
             const dataUrl = await toPng(printRef.current, { pixelRatio: 4 });
@@ -261,25 +295,46 @@ export default function WifiGenerator() {
                             </button>
                         </div>
 
-                        {/* Sugestão de correção de caixa */}
-                        {suggestion && (
-                            <div className="mt-2 flex items-start gap-2 bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs p-2.5 rounded-lg">
-                                <AlertCircle size={14} className="shrink-0 mt-0.5" />
+                        {/* Correção automática via histórico */}
+                        {needsCorrection && (
+                            <div className="mt-2 flex items-start gap-2 bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs p-2.5 rounded-lg">
+                                <CheckCircle2 size={14} className="shrink-0 mt-0.5" />
                                 <div className="flex-1">
-                                    Já usamos <strong>{suggestion}</strong> antes. Corrigir?
+                                    Já usamos <strong>{historyMatch}</strong> antes. Ajustando automaticamente.
                                     <button
                                         type="button"
-                                        onClick={() => setSsid(suggestion)}
-                                        className="ml-2 underline font-semibold hover:text-amber-200"
+                                        onClick={() => setSsid(historyMatch!)}
+                                        className="ml-2 underline font-semibold hover:text-emerald-200"
                                     >
-                                        Usar "{suggestion}"
+                                        Aplicar agora
                                     </button>
                                 </div>
                             </div>
                         )}
 
+                        {/* Variações sugeridas quando não há no histórico */}
+                        {!historyMatch && variations.length > 0 && (
+                            <div className="mt-2 bg-zinc-900/60 border border-zinc-800 rounded-lg p-2.5">
+                                <p className="text-xs text-zinc-400 mb-1.5 flex items-center gap-1">
+                                    <AlertCircle size={12} /> Não está no histórico. Tente uma variação:
+                                </p>
+                                <div className="flex flex-wrap gap-1.5">
+                                    {variations.map((v) => (
+                                        <button
+                                            key={v.value}
+                                            type="button"
+                                            onClick={() => setSsid(v.value)}
+                                            className="text-xs px-2 py-1 rounded-md bg-zinc-800 hover:bg-zinc-700 text-zinc-200 transition-colors"
+                                        >
+                                            {v.label}: <span className="font-mono">{v.value}</span>
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
                         <p className="text-xs text-zinc-500 mt-1">
-                            Ou clique na câmera para ler o QR de compartilhamento do celular.
+                            Ou clique na câmera para ler o QR de compartilhamento do celular (fonte da verdade da grafia).
                         </p>
                     </div>
 
